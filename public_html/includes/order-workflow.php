@@ -61,17 +61,36 @@ function pos_add_item(int $tableId, int $productId, int $quantity, string $comme
     });
 }
 
+function pos_print_group(?string $category): ?string {
+    $group = strtolower(trim($category ?? ''));
+    return in_array($group, ['print 1', 'print 2', 'print 3', 'print 4'], true) ? $group : null;
+}
+
 function pos_print_station(?string $category): ?string {
-    switch (strtolower(trim($category ?? ''))) {
-        case 'print 1':
-        case 'print 2':
-        case 'print 3':
-            return 'kitchen';
-        case 'print 4':
-            return 'bar';
-        default:
-            return null;
+    $group = pos_print_group($category);
+    return $group === null ? null : ($group === 'print 4' ? 'bar' : 'kitchen');
+}
+
+function pos_grouped_kitchen_tickets(array $table, array $items, $receiptNumber, int $fontSize): array {
+    $groups = [
+        'print 1' => ['kitchen1', 'Print 1 | მწვადი'],
+        'print 2' => ['kitchen2', 'Print 2 | ცომეული'],
+        'print 3' => ['kitchen3', 'Print 3 | ხინკალი'],
+    ];
+    $grouped = [];
+    foreach ($items as $item) {
+        if (isset($groups[$item['print_group'] ?? ''])) $grouped[$item['print_group']][] = $item;
     }
+    $tickets = [];
+    foreach ($groups as $group => [$key, $label]) {
+        if (empty($grouped[$group])) continue;
+        $heading = $label . "\nმაგიდა: " . $table['name'] . "\n" . str_repeat('-', 24) . "\n";
+        $tickets[$key] = [
+            'text' => $heading . build_configurable_kitchen_receipt($table, $grouped[$group], $receiptNumber),
+            'font_size' => $fontSize,
+        ];
+    }
+    return $tickets;
 }
 
 function pos_send_order(int $tableId, bool $routePrintGroups = false): array {
@@ -87,11 +106,12 @@ function pos_send_order(int $tableId, bool $routePrintGroups = false): array {
             $categories->execute([$order['id']]);
             $categoryByItem = $categories->fetchAll(PDO::FETCH_KEY_PAIR);
             foreach ($items as &$item) {
-                $station = pos_print_station($categoryByItem[$item['id']] ?? null);
-                if ($station === null) {
+                $group = pos_print_group($categoryByItem[$item['id']] ?? null);
+                if ($group === null) {
                     throw new InvalidArgumentException('პროდუქტს არ აქვს Print 1–4 ჯგუფი: ' . $item['product_name']);
                 }
-                $item['print_station'] = $station;
+                $item['print_group'] = $group;
+                $item['print_station'] = pos_print_station($group);
             }
             unset($item);
         }
