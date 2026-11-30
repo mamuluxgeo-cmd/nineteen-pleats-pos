@@ -24,6 +24,8 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           node windows-print/test.cjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node windows-print/test-bridge.cjs
       - name: Package Electron x64 runtime
         shell: pwsh
         run: |
