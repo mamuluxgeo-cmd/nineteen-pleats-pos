@@ -1,0 +1,13 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {validateBatch, checkQueues, ticketHtml} = require('./stations.cjs');
+const both = {kitchen:'Kitchen',bar:'Bar'};
+assert.equal(checkQueues(both,[{name:'Kitchen'},{name:'Bar'}]),true);
+assert.equal(checkQueues(both,[{name:'Kitchen'}]),false);
+assert.equal(checkQueues({kitchen:'Kitchen',bar:'Kitchen'},[{name:'Kitchen'}]),false);
+assert.deepEqual(Object.keys(validateBatch({batchId:'17-22',kitchen:null,bar:{text:'ლიმონათი'}})),['bar']);
+assert.deepEqual(Object.keys(validateBatch({batchId:'17-24',kitchen:{text:'მწვადი'},bar:{text:'წყალი'}})),['kitchen','bar']);
+assert.throws(() => validateBatch({batchId:'../printer',bar:{text:'unsafe'}}));
+assert.throws(() => validateBatch({batchId:'17-22'}));
+assert.match(ticketHtml('მწვადი <script>',13), /მწვადი &lt;script&gt;/);
+console.log('Printer validation, separate destinations and safe ticket rendering passed.');

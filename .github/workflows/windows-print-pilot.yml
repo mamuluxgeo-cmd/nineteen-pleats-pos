@@ -1,0 +1,55 @@
+name: Windows POS printer pilot
+on:
+  push:
+    paths:
+      - 'windows-print/**'
+      - '.github/workflows/windows-print-pilot.yml'
+  pull_request:
+    paths:
+      - 'windows-print/**'
+      - '.github/workflows/windows-print-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check scripts
+        shell: pwsh
+        run: |
+          Get-ChildItem windows-print -Filter *.cjs | ForEach-Object {
+            node --check $_.FullName
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          node windows-print/test.cjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node windows-print/test-bridge.cjs
+      - name: Package Electron x64 runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '45.5.0'
+          $archive = "electron-v$version-win32-x64.zip"
+          $base = "https://github.com/electron/electron/releases/download/v$version"
+          Invoke-WebRequest "$base/$archive" -OutFile $archive
+          Invoke-WebRequest "$base/SHASUMS256.txt" -OutFile SHASUMS256.txt
+          $pattern = '^([0-9a-fA-F]{64})\s+\*?(?:\./)?' + [regex]::Escape($archive) + '\s*$'
+          $entry = Select-String -LiteralPath SHASUMS256.txt -Pattern $pattern | Select-Object -First 1
+          if (-not $entry) { throw "Runtime checksum missing for $archive" }
+          $expected = $entry.Matches[0].Groups[1].Value
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $expected) { throw 'Runtime checksum mismatch' }
+          Expand-Archive $archive -DestinationPath pilot
+          Rename-Item pilot/electron.exe NineteenPleats.exe
+          New-Item -ItemType Directory pilot/resources/app -Force | Out-Null
+          Copy-Item windows-print/package.json,windows-print/main.cjs,windows-print/preload.cjs,windows-print/stations.cjs pilot/resources/app
+          Copy-Item windows-print/printers.json,windows-print/README.md pilot/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NineteenPleats-Windows-x64-pilot
+          path: pilot/
