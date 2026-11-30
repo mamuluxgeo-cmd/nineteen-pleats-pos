@@ -44,24 +44,40 @@
     win.document.close();
   }
 
-  function printDocument(data) {
-    const barText = escapeHtml(data.bar && data.bar.text ? data.bar.text : '');
-    const kitchenText = escapeHtml(data.kitchen && data.kitchen.text ? data.kitchen.text : '');
-    const barSize = Math.max(10, Math.min(18, Number(data.bar && data.bar.font_size) || 13));
-    const kitchenSize = Math.max(10, Math.min(18, Number(data.kitchen && data.kitchen.font_size) || 14));
-
-    return '<!doctype html><html lang="ka"><head><meta charset="utf-8"><title>ქვითარი #' + escapeHtml(data.receipt_number || '') + '</title><style>' +
-      '@page{size:80mm auto;margin:3mm}' +
-      'html,body{margin:0;padding:0;background:#fff;color:#000}' +
-      'body{width:74mm;font-family:Arial,"Noto Sans Georgian",sans-serif}' +
-      '.receipt{box-sizing:border-box;width:100%;padding:0 0 3mm;break-after:page;page-break-after:always}' +
-      '.receipt:last-child{break-after:auto;page-break-after:auto}' +
-      'pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:Arial,"Noto Sans Georgian",sans-serif;line-height:1.35}' +
-      '</style></head><body>' +
-      '<section class="receipt"><pre style="font-size:' + barSize + 'px">' + barText + '</pre></section>' +
-      '<section class="receipt"><pre style="font-size:' + kitchenSize + 'px">' + kitchenText + '</pre></section>' +
-      '<script>window.onload=function(){setTimeout(function(){window.print();},80)};window.onafterprint=function(){window.close()};<\/script>' +
-      '</body></html>';
+  function stationPreview(win, data) {
+    const doc = win.document;
+    doc.open();
+    doc.write('<!doctype html><html lang="ka"><head><meta charset="utf-8"><title>შეკვეთის ბილეთები</title><style>body{margin:24px;font:15px Arial,sans-serif;color:#2b1b10}section{border:1px solid #ddd;border-radius:10px;padding:14px;margin:12px 0}button{padding:8px 12px;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><h1>შეკვეთის ბილეთები</h1><p>თითოეულ ბილეთზე ბეჭდვის ფანჯარაში აირჩიე შესაბამისი პრინტერი. ეს ფანჯარა დატოვე ღია, სანამ ორივე ბილეთს შეამოწმებ.</p><main></main></body></html>');
+    doc.close();
+    const main = doc.querySelector('main');
+    const destinations = [
+      ['kitchen', 'სამზარეულო (Print 1, 2, 3)', 14],
+      ['bar', 'ბარი (Print 4)', 13]
+    ];
+    destinations.forEach(function ([key, label, defaultSize]) {
+      const ticket = data[key];
+      if (!ticket || !ticket.text) return;
+      const section = doc.createElement('section');
+      const button = doc.createElement('button');
+      const preview = doc.createElement('pre');
+      const size = Math.max(10, Math.min(18, Number(ticket.font_size) || defaultSize));
+      button.type = 'button';
+      button.textContent = label + ' — ბეჭდვა';
+      preview.textContent = ticket.text;
+      button.addEventListener('click', function () {
+        const print = win.open('', '_blank', 'width=440,height=720');
+        if (!print) {
+          win.alert('ბეჭდვის ფანჯარა ვერ გაიხსნა. დაუშვი ამომხტარი ფანჯრები.');
+          return;
+        }
+        print.document.open();
+        print.document.write(singleReceiptDocument(ticket.text, size, label + ' #' + (data.receipt_number || '')));
+        print.document.close();
+      });
+      section.append(button, preview);
+      main.append(section);
+    });
+    if (!main.childElementCount) main.textContent = 'დასაბეჭდი ბილეთები არ არის.';
   }
 
   function singleReceiptDocument(text, fontSize, title) {
@@ -98,15 +114,15 @@
       button.textContent = 'იგზავნება…';
     }
 
+    const body = new FormData(form);
+    body.set('print_mode', 'two-station-v1');
     window.garbaliaActionRequest('/send_order_print.php', {
       method: 'POST',
-      body: new FormData(form),
+      body: body,
       credentials: 'same-origin',
       headers: {'Accept':'application/json'}
     }).then(function (data) {
-      printWindow.document.open();
-      printWindow.document.write(printDocument(data));
-      printWindow.document.close();
+      stationPreview(printWindow, data);
       unlockAndReload();
     }).catch(function (error) {
       try { printWindow.close(); } catch (closeError) {}
@@ -192,7 +208,7 @@
         showGarbaliaConfirm({
           id: 'garbalia-send-order-modal',
           title: 'შეკვეთის გაგზავნა',
-          message: 'გაგზავნის შემდეგ ბარისა და სამზარეულოს ქვითრები პირდაპირ გაიხსნება ბეჭდვაზე.',
+          message: 'გაგზავნის შემდეგ ბარისა და სამზარეულოს ბილეთები ცალ-ცალკე გამოჩნდება.',
           info: rows,
           confirmText: 'დიახ, გაგზავნა',
           cancelText: 'არა',

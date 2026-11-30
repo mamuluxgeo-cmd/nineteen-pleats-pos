@@ -61,14 +61,40 @@ function pos_add_item(int $tableId, int $productId, int $quantity, string $comme
     });
 }
 
-function pos_send_order(int $tableId): array {
-    return pos_table_transaction($tableId, static function (PDO $pdo, array $day, array $table, ?array $order): array {
+function pos_print_station(?string $category): ?string {
+    switch (strtolower(trim($category ?? ''))) {
+        case 'print 1':
+        case 'print 2':
+        case 'print 3':
+            return 'kitchen';
+        case 'print 4':
+            return 'bar';
+        default:
+            return null;
+    }
+}
+
+function pos_send_order(int $tableId, bool $routePrintGroups = false): array {
+    return pos_table_transaction($tableId, static function (PDO $pdo, array $day, array $table, ?array $order) use ($routePrintGroups): array {
         $order = pos_require_order($order);
         $order['receipt_number'] = receipt_number_for_order($order);
         $stmt = $pdo->prepare('SELECT * FROM order_items WHERE order_id=? AND is_cancelled=0 AND sent_at IS NULL ORDER BY id FOR UPDATE');
         $stmt->execute([$order['id']]);
         $items = $stmt->fetchAll();
         if (!$items) throw new InvalidArgumentException('ახალი გასაგზავნი პროდუქტი არ არის.');
+        if ($routePrintGroups) {
+            $categories = $pdo->prepare('SELECT oi.id, c.name FROM order_items oi LEFT JOIN products p ON p.id=oi.product_id LEFT JOIN categories c ON c.id=p.category_id WHERE oi.order_id=? AND oi.is_cancelled=0 AND oi.sent_at IS NULL');
+            $categories->execute([$order['id']]);
+            $categoryByItem = $categories->fetchAll(PDO::FETCH_KEY_PAIR);
+            foreach ($items as &$item) {
+                $station = pos_print_station($categoryByItem[$item['id']] ?? null);
+                if ($station === null) {
+                    throw new InvalidArgumentException('პროდუქტს არ აქვს Print 1–4 ჯგუფი: ' . $item['product_name']);
+                }
+                $item['print_station'] = $station;
+            }
+            unset($item);
+        }
         $stmt = $pdo->prepare('UPDATE order_items SET sent_at=NOW() WHERE order_id=? AND is_cancelled=0 AND sent_at IS NULL');
         $stmt->execute([$order['id']]);
         if ($stmt->rowCount() !== count($items)) throw new RuntimeException('Order items changed during send.');

@@ -430,12 +430,12 @@ function render_footer(): void {
         $scripts[] = '/assets/tables-12.js?v=8';
     } elseif ($route === 'table') {
         $scripts[] = '/assets/close-confirm.js?v=26';
-        $scripts[] = '/assets/direct-print.js?v=6';
+        $scripts[] = '/assets/direct-print.js?v=7';
         $scripts[] = '/assets/table-cancel.js?v=4';
         $scripts[] = '/assets/table-page-flow.js?v=4';
     } elseif ($route === 'history') {
         $scripts[] = '/assets/close-confirm.js?v=26';
-        $scripts[] = '/assets/direct-print.js?v=6';
+        $scripts[] = '/assets/direct-print.js?v=7';
     } elseif ($route === 'receipts') {
         $scripts[] = '/assets/close-confirm.js?v=26';
     }
