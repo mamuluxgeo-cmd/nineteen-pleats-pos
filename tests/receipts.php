@@ -55,4 +55,10 @@ foreach (['bar', 'kitchen'] as $type) {
     test_assert(strpos($ticket, 'მომსახურება') === false, $type . ' ticket has no service');
     test_assert(strpos($ticket, '2026-08-31 14:20') === false, $type . ' ticket does not use old final close time');
 }
-test_finish('Final receipts and legacy reprints');
+require __DIR__ . '/../public_html/includes/order-workflow.php';
+foreach (['Print 1' => 'kitchen', 'Print 2' => 'kitchen', 'Print 3' => 'kitchen', 'Print 4' => 'bar', '  PRINT 4  ' => 'bar'] as $group => $station) {
+    test_assert(pos_print_station($group) === $station, $group . ' routes to ' . $station);
+}
+test_assert(pos_print_station('Print 14') === null, 'unrecognized group is not silently sent to another station');
+test_assert(pos_print_station(null) === null, 'unassigned product must be reviewed');
+test_finish('Final receipts, legacy reprints, and temporary print groups');

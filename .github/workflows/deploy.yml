@@ -130,6 +130,7 @@ jobs:
           cp public_html/includes/actions.php "$RUNNER_TEMP/pos-pricing-core/includes/actions.php"
           cp public_html/includes/receipt-templates.php "$RUNNER_TEMP/pos-pricing-core/includes/receipt-templates.php"
           cp public_html/close_order_print.php "$RUNNER_TEMP/pos-pricing-core/close_order_print.php"
+          cp public_html/send_order_print.php "$RUNNER_TEMP/pos-pricing-core/send_order_print.php"
 
       # This ordered FTP deployment is not atomic. During the short transition,
       # old checkout screens are asked to refresh instead of confirming old totals.

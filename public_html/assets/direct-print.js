@@ -82,7 +82,58 @@
     window.setTimeout(function () { window.location.href = url || '/tables'; }, 500);
   }
 
+  function autoStationPrint(form) {
+    const bridge = window.garbaliaPrintBridge;
+    const button = form.querySelector('button[type="submit"],button:not([type])');
+    const original = button ? button.textContent : '';
+    form.dataset.directPrinting = '1';
+    if (button) { button.disabled = true; button.textContent = 'იგზავნება…'; }
+
+    const body = new FormData(form);
+    body.set('print_mode', 'two-station-v1');
+    let saved = false;
+    Promise.resolve().then(function () {
+      return bridge.ready();
+    }).then(function (ready) {
+      if (!ready) throw new Error('სამზარეულოს ან ბარის პრინტერი Windows-ში ვერ მოიძებნა. შეკვეთა არ გაგზავნილა.');
+      return window.fetch('/send_order_print.php?print_mode=two-station-v1', {
+        credentials: 'same-origin', cache: 'no-store', headers: {'Accept':'application/json'}
+      }).then(function (response) {
+        if (!response.ok) throw new Error('ავტომატური ბეჭდვა საიტზე არ არის ჩართული. შეკვეთა არ გაგზავნილა.');
+        return response.json();
+      });
+    }).then(function (status) {
+      if (!status || status.print_mode !== 'two-station-v1') throw new Error('ავტომატური ბეჭდვა საიტზე არ არის ჩართული. შეკვეთა არ გაგზავნილა.');
+      return window.garbaliaActionRequest('/send_order_print.php', {
+        method: 'POST', body: body, credentials: 'same-origin', headers: {'Accept':'application/json'}
+      });
+    }).then(function (data) {
+      saved = true;
+      if (data.print_mode !== 'two-station-v1') throw new Error('სერვერი ჯერ არ არის მომზადებული ავტომატური ბეჭდვისთვის. გადაამოწმე შეკვეთის სტატუსი.');
+      return bridge.printBatch({
+        batchId: data.print_batch,
+        receiptNumber: data.receipt_number,
+        kitchen: data.kitchen,
+        bar: data.bar
+      });
+    }).then(function (result) {
+      const names = { kitchen: 'სამზარეულო', bar: 'ბარი' };
+      const errors = Object.keys(result).filter(function (station) { return result[station] !== 'queued'; });
+      if (errors.length) {
+        throw new Error('შეკვეთა შენახულია, მაგრამ ბეჭდვა ვერ დადასტურდა: ' +
+          errors.map(function (key) { return names[key]; }).join(', ') +
+          '. ჯერ შეამოწმე ფურცელი და Windows-ის რიგი. შეკვეთა მეორედ არ გააგზავნო.');
+      }
+      unlockAndReload();
+    }).catch(function (error) {
+      if (button) { button.disabled = saved || !!window.garbaliaOutcomeUnknown; button.textContent = original; }
+      if (!saved) form.dataset.directPrinting = '0';
+      alert(error && error.message ? error.message : 'ბეჭდვა ვერ დადასტურდა.');
+    });
+  }
+
   function sendAndPrint(form) {
+    if (window.garbaliaPrintBridge) return autoStationPrint(form);
     const button = form.querySelector('button[type="submit"],button:not([type])');
     const originalText = button ? button.textContent : '';
     const printWindow = window.open('', '_blank', 'width=460,height=760');
@@ -192,7 +243,9 @@
         showGarbaliaConfirm({
           id: 'garbalia-send-order-modal',
           title: 'შეკვეთის გაგზავნა',
-          message: 'გაგზავნის შემდეგ ბარისა და სამზარეულოს ქვითრები პირდაპირ გაიხსნება ბეჭდვაზე.',
+          message: window.garbaliaPrintBridge
+            ? 'ბილეთები ავტომატურად გადაეგზავნება შესაბამის პრინტერებს.'
+            : 'გაგზავნის შემდეგ ბარისა და სამზარეულოს ქვითრები პირდაპირ გაიხსნება ბეჭდვაზე.',
           info: rows,
           confirmText: 'დიახ, გაგზავნა',
           cancelText: 'არა',
