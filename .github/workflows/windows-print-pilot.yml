@@ -4,6 +4,10 @@ on:
     paths:
       - 'windows-print/**'
       - '.github/workflows/windows-print-pilot.yml'
+  pull_request:
+    paths:
+      - 'windows-print/**'
+      - '.github/workflows/windows-print-pilot.yml'
   workflow_dispatch:
 permissions:
   contents: read
