@@ -90,34 +90,39 @@
     if (button) { button.disabled = true; button.textContent = 'იგზავნება…'; }
 
     const body = new FormData(form);
-    body.set('print_mode', 'two-station-v1');
+    const grouped = bridge.printMode === 'two-station-v2';
+    const mode = grouped ? 'two-station-v2' : 'two-station-v1';
+    body.set('print_mode', mode);
     let saved = false;
     Promise.resolve().then(function () {
       return bridge.ready();
     }).then(function (ready) {
       if (!ready) throw new Error('სამზარეულოს ან ბარის პრინტერი Windows-ში ვერ მოიძებნა. შეკვეთა არ გაგზავნილა.');
-      return window.fetch('/send_order_print.php?print_mode=two-station-v1', {
+      return window.fetch('/send_order_print.php?print_mode=' + mode, {
         credentials: 'same-origin', cache: 'no-store', headers: {'Accept':'application/json'}
       }).then(function (response) {
         if (!response.ok) throw new Error('ავტომატური ბეჭდვა საიტზე არ არის ჩართული. შეკვეთა არ გაგზავნილა.');
         return response.json();
       });
     }).then(function (status) {
-      if (!status || status.print_mode !== 'two-station-v1') throw new Error('ავტომატური ბეჭდვა საიტზე არ არის ჩართული. შეკვეთა არ გაგზავნილა.');
+      if (!status || status.print_mode !== mode) throw new Error('ავტომატური ბეჭდვა საიტზე არ არის ჩართული. შეკვეთა არ გაგზავნილა.');
       return window.garbaliaActionRequest('/send_order_print.php', {
         method: 'POST', body: body, credentials: 'same-origin', headers: {'Accept':'application/json'}
       });
     }).then(function (data) {
       saved = true;
-      if (data.print_mode !== 'two-station-v1') throw new Error('სერვერი ჯერ არ არის მომზადებული ავტომატური ბეჭდვისთვის. გადაამოწმე შეკვეთის სტატუსი.');
-      return bridge.printBatch({
+      if (data.print_mode !== mode) throw new Error('სერვერი ჯერ არ არის მომზადებული ავტომატური ბეჭდვისთვის. გადაამოწმე შეკვეთის სტატუსი.');
+      if (grouped && (!data.kitchen_tickets || typeof data.kitchen_tickets !== 'object' || Array.isArray(data.kitchen_tickets))) {
+        throw new Error('შეკვეთა შენახულია, მაგრამ ჯგუფების ბილეთები ვერ მომზადდა. შეკვეთა მეორედ არ გააგზავნო.');
+      }
+      const tickets = grouped ? data.kitchen_tickets : { kitchen: data.kitchen };
+      return bridge.printBatch(Object.assign({}, tickets, {
         batchId: data.print_batch,
         receiptNumber: data.receipt_number,
-        kitchen: data.kitchen,
         bar: data.bar
-      });
+      }));
     }).then(function (result) {
-      const names = { kitchen: 'სამზარეულო', bar: 'ბარი' };
+      const names = { kitchen: 'სამზარეულო', kitchen1: 'Print 1 (მწვადი)', kitchen2: 'Print 2 (ცომეული)', kitchen3: 'Print 3 (ხინკალი)', bar: 'ბარი' };
       const errors = Object.keys(result).filter(function (station) { return result[station] !== 'queued'; });
       if (errors.length) {
         throw new Error('შეკვეთა შენახულია, მაგრამ ბეჭდვა ვერ დადასტურდა: ' +

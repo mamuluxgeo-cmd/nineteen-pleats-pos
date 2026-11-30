@@ -10,4 +10,6 @@ assert.deepEqual(Object.keys(validateBatch({batchId:'17-24',kitchen:{text:'მ�
 assert.throws(() => validateBatch({batchId:'../printer',bar:{text:'unsafe'}}));
 assert.throws(() => validateBatch({batchId:'17-22'}));
 assert.match(ticketHtml('მწვადი <script>',13), /მწვადი &lt;script&gt;/);
+assert.deepEqual(Object.keys(validateBatch({batchId:'17-23',kitchen3:{text:'ხინკალი'}, kitchen1:{text:'მწვადი'},bar:null})),['kitchen1','kitchen3']);
+assert.throws(()=>validateBatch({batchId:'17-24',kitchen:{text:'legacy'},kitchen2:{text:'group'}}));
 console.log('Printer validation, separate destinations and safe ticket rendering passed.');

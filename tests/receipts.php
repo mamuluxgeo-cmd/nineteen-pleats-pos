@@ -61,4 +61,18 @@ foreach (['Print 1' => 'kitchen', 'Print 2' => 'kitchen', 'Print 3' => 'kitchen'
 }
 test_assert(pos_print_station('Print 14') === null, 'unrecognized group is not silently sent to another station');
 test_assert(pos_print_station(null) === null, 'unassigned product must be reviewed');
+$groupItems = [
+    array_merge($items[0], ['product_name' => 'ხინკალი ქალაქური', 'print_group' => 'print 3']),
+    array_merge($items[0], ['product_name' => 'ღორის მწვადი', 'print_group' => 'print 1']),
+    array_merge($items[0], ['product_name' => 'ლიმონათი', 'print_group' => 'print 4']),
+    array_merge($items[0], ['product_name' => 'ქათმის მწვადი', 'print_group' => 'print 1']),
+];
+$tickets = pos_grouped_kitchen_tickets($table, $groupItems, 1008, 15);
+test_assert(array_keys($tickets) === ['kitchen1', 'kitchen3'], 'only populated kitchen groups in numeric order');
+test_assert(strpos($tickets['kitchen1']['text'], "Print 1 | მწვადი\nმაგიდა: მაგიდა 1") === 0, 'station and table are printed first');
+test_assert(strpos($tickets['kitchen1']['text'], 'ღორის მწვადი') !== false && strpos($tickets['kitchen1']['text'], 'ქათმის მწვადი') !== false, 'items from same group share a ticket');
+test_assert(strpos($tickets['kitchen1']['text'], 'ხინკალი ქალაქური') === false && strpos($tickets['kitchen1']['text'], 'ლიმონათი') === false, 'other stations stay off the grill ticket');
+test_assert(strpos($tickets['kitchen3']['text'], 'ხინკალი ქალაქური') !== false && strpos($tickets['kitchen3']['text'], 'ქათმის მწვადი') === false, 'khinkali ticket stays isolated');
+test_assert($tickets['kitchen3']['font_size'] === 15, 'ticket uses configured font size');
+test_assert(pos_grouped_kitchen_tickets($table, [$groupItems[2]], 1008, 15) === [], 'bar-only order has no kitchen ticket');
 test_finish('Final receipts, legacy reprints, and temporary print groups');

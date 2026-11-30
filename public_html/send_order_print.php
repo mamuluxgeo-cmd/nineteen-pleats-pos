@@ -15,14 +15,18 @@ function json_fail(string $message, int $status = 400): void {
     exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['print_mode'] ?? '') === 'two-station-v1') {
-    echo json_encode(['ok' => true, 'print_mode' => 'two-station-v1']);
+$method = $_SERVER['REQUEST_METHOD'];
+$mode = $method === 'GET' ? ($_GET['print_mode'] ?? '') : ($_POST['print_mode'] ?? '');
+$grouped = $mode === 'two-station-v2';
+$split = $grouped || $mode === 'two-station-v1';
+if ($method === 'GET' && $split) {
+    echo json_encode(['ok' => true, 'print_mode' => $mode]);
     exit;
 }
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_fail('არასწორი მოთხოვნა.', 405);
+if ($method !== 'POST') json_fail('არასწორი მოთხოვნა.', 405);
+if ($mode !== '' && !$split) json_fail('ბეჭდვის რეჟიმი არ არის მხარდაჭერილი.', 400);
 
 $tableId = (int)($_POST['table_id'] ?? 0);
-$split = ($_POST['print_mode'] ?? '') === 'two-station-v1';
 try {
     $barTemplate = receipt_template('bar');
     $kitchenTemplate = receipt_template('kitchen');
@@ -43,7 +47,7 @@ $kitchenItems = $split ? array_values(array_filter($items, static fn(array $item
 
 $result = [
     'ok' => true,
-    'print_mode' => $split ? 'two-station-v1' : 'legacy',
+    'print_mode' => $split ? $mode : 'legacy',
     'message' => 'შეკვეთა გაიგზავნა და მზადაა დასაბეჭდად.',
     'table_id' => $tableId,
     'order_id' => (int)$order['id'],
@@ -53,10 +57,14 @@ $result = [
         'text' => build_configurable_bar_receipt($table, $barItems, $receiptNumber),
         'font_size' => (int)$barTemplate['font_size'],
     ] : null,
-    'kitchen' => (!$split || $kitchenItems) ? [
+    'kitchen' => (!$grouped && (!$split || $kitchenItems)) ? [
         'text' => build_configurable_kitchen_receipt($table, $kitchenItems, $receiptNumber),
         'font_size' => (int)$kitchenTemplate['font_size'],
     ] : null,
 ];
+
+if ($grouped) {
+    $result['kitchen_tickets'] = (object)pos_grouped_kitchen_tickets($table, $kitchenItems, $receiptNumber, (int)$kitchenTemplate['font_size']);
+}
 
 echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

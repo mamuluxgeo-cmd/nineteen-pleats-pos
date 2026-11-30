@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {app, BrowserWindow, dialog, ipcMain, session} = require('electron');
-const {validateBatch, checkQueues, ticketHtml, STATIONS} = require('./stations.cjs');
+const {validateBatch, checkQueues, ticketHtml, KITCHEN_GROUPS} = require('./stations.cjs');
 
 const ORIGIN = 'https://pos.cours.ge';
 const allowed = v => { try { return new URL(v).origin === ORIGIN; } catch { return false; } };
@@ -36,8 +36,8 @@ async function actualPrint(deviceName, ticket) {
     if (!win.isDestroyed()) win.destroy();
   }
 }
-async function sendOne(batchId, station, ticket, available) {
-  const spoolFile = path.join(jobs, batchId + '-' + station + '.json');
+async function sendOne(batchId, key, station, ticket, available) {
+  const spoolFile = path.join(jobs, batchId + '-' + key + '.json');
   if (inFlight.has(spoolFile)) return 'unknown';
   inFlight.add(spoolFile);
   try {
@@ -45,6 +45,9 @@ async function sendOne(batchId, station, ticket, available) {
       const previous = JSON.parse(fs.readFileSync(spoolFile, 'utf8'));
       return previous.status === 'queued' ? 'queued' : 'unknown';
     }
+    // Never replace a previously claimed kitchen format with the other format.
+    const conflicts = key === 'kitchen' ? KITCHEN_GROUPS : KITCHEN_GROUPS.includes(key) ? ['kitchen'] : [];
+    if (conflicts.some(other => fs.existsSync(path.join(jobs, batchId + '-' + other + '.json')))) return 'unknown';
     // Claim prior to printing. An interrupted submission must not auto-repeat.
     const record = {status:'not_submitted', station, ticket};
     if (!available.some(p => p.name === printerNames[station])) {
@@ -102,11 +105,15 @@ if (app.hasSingleInstanceLock()) app.whenReady().then(() => {
     try {
       const printers = await pos.webContents.getPrintersAsync();
       if (printerNames.kitchen === printerNames.bar) throw new Error('პრინტერების სახელები ერთმანეთისგან უნდა განსხვავდებოდეს.');
-      // Store distinct tickets even if a queue vanishes after the readiness check.
-      const results = await Promise.all(STATIONS.filter(station => tickets[station]).map(async station =>
-        [station, await sendOne(input.batchId, station, tickets[station], printers)]
-      ));
-      return Object.fromEntries(results);
+      const results = {};
+      async function sendLane(station, keys) {
+        for (const key of keys) {
+          if (tickets[key]) results[key] = await sendOne(input.batchId, key, station, tickets[key], printers);
+        }
+      }
+      // Start the bar in parallel. Queue kitchen groups in their numbered order.
+      await Promise.all([sendLane('kitchen', ['kitchen', ...KITCHEN_GROUPS]), sendLane('bar', ['bar'])]);
+      return results;
     } finally { running = false; }
   });
   pos.loadURL(ORIGIN);

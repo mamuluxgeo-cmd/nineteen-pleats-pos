@@ -51,5 +51,5 @@ jobs:
           Copy-Item windows-print/printers.json,windows-print/README.md pilot/
       - uses: actions/upload-artifact@v4
         with:
-          name: NineteenPleats-Windows-x64-pilot
+          name: NineteenPleats-Windows-x64-grouped
           path: pilot/

@@ -1,8 +1,10 @@
 # Windows automatic printing pilot
 
 Only the Windows POS wrapper enables silent printing; the same site in a regular
-browser retains the previous behavior. Print 1, 2 and 3 share one kitchen
-ticket; Print 4 is bar-only. Paid/final receipts are outside this change.
+browser retains the previous behavior. Print 1, 2 and 3 each produce a separate
+ticket on the same kitchen printer; Print 4 is bar-only and starts in parallel.
+The driver must be set to cut at the end of a job. Paid/final receipts are
+outside this change. Do not reuse the older executable for grouped printing.
 
 1. Merge/deploy only after server CI and the pilot plan are approved.
 2. Download the Windows pilot artifact from the build workflow and extract the
