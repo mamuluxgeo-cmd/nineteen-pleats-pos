@@ -76,6 +76,7 @@ function invoke_close(string $appRoot, string $route, array $input): ?array {
         test_assert(is_array($result) && array_key_exists('ok', $result), 'JSON endpoint returns a structured result');
         return $result;
     }
+    if ($route === 'tables') return ['html' => $output];
     test_equal($output, '', 'legacy close redirects without corrupt output');
     return null;
 }
@@ -100,6 +101,59 @@ function stored_order(PDO $pdo, int $id): array {
     $stmt->execute([$id]);
     return $stmt->fetch();
 }
+
+// Simulate existing production seating on the old seed, without changing any
+// original table IDs or resetting the already active business day.
+$readTables = static function () use ($pdo): array {
+    return $pdo->query('SELECT id,name,sort_order,is_active FROM restaurant_tables ORDER BY sort_order,id')->fetchAll();
+};
+$seed = $readTables();
+test_equal(count($seed), 21, 'fresh database: 16 seats and five takeaway tables');
+$pdo->exec("DELETE FROM restaurant_tables WHERE name IN ('მაგიდა 13','მაგიდა 14','მაგიდა 15','VIP მაგიდა')");
+$baseSeating = $readTables();
+$existingId = (int)$baseSeating[0]['id'];
+$pdo->prepare("INSERT INTO orders (receipt_number,business_day_id,table_id,user_id,status) VALUES (99001,?,?,1,'open')")->execute([$dayId, $existingId]);
+$existingOrderId = (int)$pdo->lastInsertId();
+$pdo->prepare("INSERT INTO order_items (order_id,product_id,product_name,quantity,price,sent_at,is_cancelled) VALUES (?,?,'Existing item',1,40,NOW(),0)")->execute([$existingOrderId, $productId]);
+$existingOrder = stored_order($pdo, $existingOrderId);
+$existingItems = $pdo->query('SELECT * FROM order_items ORDER BY id')->fetchAll();
+$html = invoke_close($appRoot, 'tables', [])['html'];
+$expanded = $readTables();
+test_equal(count($expanded), 21, 'existing database: four rows added by the real tables page');
+test_equal(substr_count($html, 'class="table-card '), 21, 'all 16 seats and five takeaway cards render');
+foreach ($expanded as $row) {
+    test_assert(strpos($html, '<span>' . $row['name'] . '</span>') !== false, 'table visible: ' . $row['name']);
+}
+$remaining = array_values(array_filter($expanded, static function ($row) {
+    return !in_array($row['name'], ['მაგიდა 13','მაგიდა 14','მაგიდა 15','VIP მაგიდა'], true);
+}));
+test_equal($remaining, $baseSeating, 'existing seating and takeaway rows kept byte-for-byte');
+test_equal(stored_order($pdo, $existingOrderId), $existingOrder, 'open order unchanged');
+test_equal($pdo->query('SELECT * FROM order_items ORDER BY id')->fetchAll(), $existingItems, 'open order items unchanged');
+invoke_close($appRoot, 'tables', []);
+test_equal($readTables(), $expanded, 'reload leaves every table untouched');
+
+$vip = $expanded[15];
+test_equal($vip['name'], 'VIP მაგიდა', 'VIP follows the 15 ordinary seats');
+foreach (['json', 'legacy'] as $offset => $via) {
+    $targetId = $offset === 0 ? (int)$vip['id'] : (int)$expanded[14]['id'];
+    $pdo->prepare("INSERT INTO orders (receipt_number,business_day_id,table_id,user_id,status) VALUES (?,?,?,1,'open')")->execute([99002 + $offset, $dayId, $targetId]);
+    $newOrderId = (int)$pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO order_items (order_id,product_id,product_name,quantity,price,sent_at,is_cancelled) VALUES (?,?,'New seating item',1,100,NOW(),0)")->execute([$newOrderId, $productId]);
+    invoke_close($appRoot, $via, ['action'=>'close_order', 'table_id'=>$targetId, 'service_charge_version'=>'1', 'expected_order_id'=>$newOrderId, 'expected_subtotal'=>100, 'payment_type'=>'cash']);
+    $saved = stored_order($pdo, $newOrderId);
+    test_equal($saved['status'], 'closed', 'new table closes on ' . $via);
+    test_money($saved['total'], 110, 'new table has the ordinary 10% service charge on ' . $via);
+    test_money($saved['cash_amount'], 110, 'amount posts correctly on ' . $via);
+}
+$pdo->exec("UPDATE restaurant_tables SET is_active=0 WHERE name='მაგიდა 13'");
+$inactive = $readTables();
+$html = invoke_close($appRoot, 'tables', [])['html'];
+test_equal($readTables(), $inactive, 'inactive table is not silently reactivated');
+test_assert(strpos($html, 'არსებული სიის გადამოწმება სჭირდება') !== false, 'existing layout conflict is visible');
+$pdo->exec("UPDATE restaurant_tables SET is_active=1 WHERE name='მაგიდა 13'");
+// Leave no extra open order for the pre-existing performance fixtures.
+$pdo->prepare("UPDATE orders SET status='cancelled' WHERE id=?")->execute([$existingOrderId]);
 
 $cases = json_decode(file_get_contents(__DIR__ . '/pricing-cases.json'), true, 512, JSON_THROW_ON_ERROR);
 foreach (['json', 'legacy'] as $route) {
