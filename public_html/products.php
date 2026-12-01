@@ -64,35 +64,37 @@ render_header('პროდუქტები');
 ?>
 <style>
 .page-products .product-add-card form.cost-product-form{grid-template-columns:minmax(220px,1.35fr) 140px 150px minmax(180px,.9fr) 125px 160px!important}
-.product-finance-cell{display:grid!important;gap:3px!important;white-space:normal!important}
-.product-finance-cell strong{font-size:.95rem;color:#2b1b10}
-.product-finance-cell small{display:block;color:#7a6657;font-size:.76rem;font-weight:800;line-height:1.25}
-.product-finance-cell .unit-profit{color:#24733c;font-weight:950}
-.product-finance-cell .unit-profit.negative{color:#b9332a}
-
-/* Product cards: 3 columns on wide desktop, 2 on medium, 1 on small screens */
-@media(min-width:900px){
-  body.app-shell.page-products .product-list-card .table-wrap{overflow:visible!important;border:0!important;background:transparent!important}
-  body.app-shell.page-products .product-list-card table{display:block!important;width:100%!important;min-width:0!important;background:transparent!important}
-  body.app-shell.page-products .product-list-card tbody{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;width:100%!important}
-  body.app-shell.page-products .product-list-card tbody>tr{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto auto!important;gap:5px 10px!important;align-items:center!important;width:100%!important;min-width:0!important;padding:11px 12px!important;border-radius:14px!important;overflow:visible!important}
-  body.app-shell.page-products .product-list-card tbody>tr>td{min-width:0!important;padding:0!important;border:0!important;overflow:visible!important}
-  body.app-shell.page-products .product-list-card tbody>tr>td:nth-child(1){grid-column:1/2!important;grid-row:1!important;font-size:.86rem!important;font-weight:950!important;white-space:normal!important;overflow-wrap:anywhere!important}
-  body.app-shell.page-products .product-list-card tbody>tr>td:nth-child(2){grid-column:1/2!important;grid-row:2!important;font-size:.72rem!important;color:#7a6657!important;white-space:normal!important}
-  body.app-shell.page-products .product-list-card tbody>tr>td:nth-child(3){grid-column:2/3!important;grid-row:1/3!important;align-self:center!important;justify-self:end!important;text-align:right!important}
-  body.app-shell.page-products .product-list-card tbody>tr>td:nth-child(4){grid-column:2/3!important;grid-row:3!important;justify-self:end!important;width:auto!important;min-width:66px!important;padding:4px 7px!important;font-size:.70rem!important}
-  body.app-shell.page-products .product-list-card tbody>tr>td:nth-child(5){grid-column:1/2!important;grid-row:3!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;flex-wrap:wrap!important}
-  body.app-shell.page-products .product-list-card tbody>tr>td:nth-child(5) form{margin:0!important;display:inline-flex!important}
-  body.app-shell.page-products .product-list-card tbody>tr>td:nth-child(5) .btn,
-  body.app-shell.page-products .product-list-card tbody>tr>td:nth-child(5) a{min-height:30px!important;padding:5px 8px!important;font-size:.71rem!important;border-radius:8px!important;white-space:nowrap!important}
-  body.app-shell.page-products .product-finance-cell strong{font-size:.77rem!important}
-  body.app-shell.page-products .product-finance-cell small{font-size:.64rem!important;line-height:1.16!important}
-}
-@media(min-width:1250px){body.app-shell.page-products .product-list-card tbody{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+/* Explorer-style product list: one product per row, on every screen. */
+html body.app-shell .product-list-card.product-detail-list{padding:clamp(12px,1.5vw,20px)!important}
+html body.app-shell .product-list-card.product-detail-list>h2{text-align:left!important;margin:0 0 12px!important}
+html body.app-shell .product-list-card.product-detail-list .table-wrap{width:100%!important;overflow-x:auto!important;overflow-y:visible!important;border:1px solid #e5d1b6!important;border-radius:10px!important;background:#fffdf9!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table{display:table!important;width:100%!important;min-width:960px!important;border-collapse:collapse!important;border-spacing:0!important;background:#fffdf9!important;table-layout:auto!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table thead{display:table-header-group!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table tbody{display:table-row-group!important;width:auto!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table tr{display:table-row!important;width:auto!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;transition:background .12s ease!important;background:#fffdf9!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table tbody>tr:nth-child(even){background:#faf6f0!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table tbody>tr:hover{background:#f0e5d4!important;box-shadow:none!important;transform:none!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table th,
+html body.app-shell .product-list-card.product-detail-list .product-details-table td{display:table-cell!important;vertical-align:middle!important;padding:8px 11px!important;border:0!important;border-bottom:1px solid #eee3d5!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;white-space:nowrap!important;width:auto!important;min-width:0!important;max-width:none!important;text-align:left!important;font-size:.81rem!important;line-height:1.35!important;color:#39271c!important;font-weight:500!important;background:transparent!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table th{background:#eae0d2!important;color:#5d4839!important;font-weight:850!important;border-bottom:1px solid #d8c3a9!important;font-size:.76rem!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table td:before{content:none!important;display:none!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table tbody tr:last-child td{border-bottom:0!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table td.product-name{font-weight:800!important;white-space:normal!important;overflow-wrap:anywhere!important;min-width:175px!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table td.product-category{color:#7a6657!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table .product-number{text-align:right!important;font-variant-numeric:tabular-nums!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table td.product-price{font-weight:800!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table td.product-profit{font-weight:750!important;color:#24733c!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table td.product-profit.negative{color:#b43129!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table .product-status{text-align:center!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table .product-status-label{display:inline-block;padding:3px 8px;border-radius:6px;background:#e8f5e5;color:#24733c;font-size:.72rem;font-weight:800}
+html body.app-shell .product-list-card.product-detail-list .product-details-table .product-status-label.inactive{background:#f0e9e1;color:#786b5e}
+html body.app-shell .product-list-card.product-detail-list .product-details-table .product-row-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;white-space:nowrap}
+html body.app-shell .product-list-card.product-detail-list .product-details-table .product-row-actions form{display:inline-flex!important;width:auto!important;margin:0!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table .product-row-actions .btn{display:inline-flex!important;width:auto!important;min-height:29px!important;padding:5px 9px!important;border-radius:6px!important;font-size:.72rem!important;white-space:nowrap!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table .product-row-actions .edit{background:#2357a5;color:#fff!important}
 @media(max-width:1120px){.page-products .product-add-card form.cost-product-form{grid-template-columns:1fr 1fr 1fr!important}.page-products .product-add-card form.cost-product-form .check,.page-products .product-add-card form.cost-product-form .btn{grid-column:auto!important}}
-@media(max-width:899px){body.app-shell.page-products .product-list-card tbody{grid-template-columns:1fr!important}}
 @media(max-width:820px){.page-products .product-add-card form.cost-product-form{grid-template-columns:1fr 1fr!important}.page-products .product-add-card form.cost-product-form .btn{grid-column:1/-1!important}}
-@media(max-width:640px){.page-products .product-add-card form.cost-product-form{grid-template-columns:1fr!important}.product-finance-cell{display:flex!important;flex-direction:column!important;align-items:flex-end!important}.product-finance-cell:before{align-self:flex-start}}
+@media(max-width:640px){.page-products .product-add-card form.cost-product-form{grid-template-columns:1fr!important}}
 
 /* Premium product editor modal */
 .garbalia-product-modal[hidden]{display:none!important}
@@ -142,36 +144,36 @@ body.garbalia-modal-open{overflow:hidden!important}
     </form>
   </div>
 
-  <div class="card">
-    <h2>პროდუქტების სია</h2>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>პროდუქტი</th><th>კატეგორია</th><th>ფასი / თვითღირებულება</th><th>სტატუსი</th><th>ქმედება</th></tr></thead>
+  <div class="card product-list-card product-detail-list">
+    <h2>პროდუქტების სია <small class="muted" style="font-weight:500;font-size:.75rem;margin-left:8px"><?= count($products) ?> პროდუქტი</small></h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="პროდუქტების სია">
+      <table class="product-details-table">
+        <thead><tr><th scope="col">პროდუქტი</th><th scope="col">კატეგორია</th><th scope="col" class="product-number">ფასი</th><th scope="col" class="product-number">თვითღირებულება</th><th scope="col" class="product-number">მოგება / ც.</th><th scope="col" class="product-number">მარჟა</th><th scope="col" class="product-status">სტატუსი</th><th scope="col" style="text-align:right!important">მოქმედებები</th></tr></thead>
         <tbody>
         <?php foreach ($products as $p):
           $profit = product_unit_profit($p);
           $margin = product_margin_percent($p);
         ?>
           <tr>
-            <td><?= h($p['name']) ?></td>
-            <td><?= h($p['category_name']) ?></td>
-            <td class="product-finance-cell">
-              <strong>ფასი: <?= money($p['price']) ?></strong>
-              <small>თვითღირებულება: <?= money($p['cost']) ?></small>
-              <small class="unit-profit <?= $profit < 0 ? 'negative' : '' ?>">მოგება / ც.: <?= money($profit) ?> · <?= h(number_format($margin, 1)) ?>%</small>
-            </td>
-            <td><?= (int)$p['is_active'] ? 'აქტიური' : 'გათიშული' ?></td>
-            <td>
-              <a href="<?= h(url_for('products', ['edit'=>(int)$p['id']])) ?>">რედაქტირება</a>
-              <form method="post" style="margin-top:8px">
+            <td class="product-name"><?= h($p['name']) ?></td>
+            <td class="product-category"><?= h($p['category_name']) ?></td>
+            <td class="product-number product-price"><?= money($p['price']) ?></td>
+            <td class="product-number"><?= money($p['cost']) ?></td>
+            <td class="product-number product-profit <?= $profit < 0 ? 'negative' : '' ?>"><?= money($profit) ?></td>
+            <td class="product-number product-profit <?= $profit < 0 ? 'negative' : '' ?>"><?= h(number_format($margin, 1)) ?>%</td>
+            <td class="product-status"><span class="product-status-label <?= (int)$p['is_active'] ? '' : 'inactive' ?>"><?= (int)$p['is_active'] ? 'აქტიური' : 'გათიშული' ?></span></td>
+            <td><div class="product-row-actions">
+              <a class="btn mini edit" href="<?= h(url_for('products', ['edit'=>(int)$p['id']])) ?>">რედაქტირება</a>
+              <form method="post">
                 <input type="hidden" name="action" value="toggle_product">
                 <input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
                 <input type="hidden" name="is_active" value="<?= (int)$p['is_active'] ? 0 : 1 ?>">
-                <button class="btn <?= (int)$p['is_active'] ? 'danger' : 'success' ?>"><?= (int)$p['is_active'] ? 'გათიშვა' : 'ჩართვა' ?></button>
+                <button class="btn mini <?= (int)$p['is_active'] ? 'danger' : 'success' ?>"><?= (int)$p['is_active'] ? 'გათიშვა' : 'ჩართვა' ?></button>
               </form>
-            </td>
+            </div></td>
           </tr>
         <?php endforeach; ?>
+        <?php if (!$products): ?><tr><td colspan="8">პროდუქტები არ არის დამატებული.</td></tr><?php endif; ?>
         </tbody>
       </table>
     </div>
