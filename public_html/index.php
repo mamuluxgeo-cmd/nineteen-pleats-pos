@@ -52,12 +52,62 @@ function page_day(): void {
     render_footer();
 }
 
+// Extend the restaurant's existing seating catalog without rewriting any live row.
+// If staff have a custom layout or an inactive target, keep the old list on screen.
+function pos_extend_dining_tables(PDO $pdo, array $activeTables): ?bool {
+    $expected = [];
+    for ($n = 1; $n <= 15; $n++) $expected['მაგიდა ' . $n] = $n;
+    $expected['VIP მაგიდა'] = 16;
+    $seen = [];
+    foreach ($activeTables as $table) {
+        if (pos_is_takeaway($table)) continue;
+        $name = (string)$table['name'];
+        if (preg_match('/^(?:VIP(?: მაგიდა)?|მაგიდა VIP)$/iuD', trim($name))) $name = 'VIP მაგიდა';
+        if (!isset($expected[$name]) || isset($seen[$name])) return null;
+        $seen[$name] = true;
+    }
+    $missing = array_diff_key($expected, $seen);
+    if (!$missing) return false;
+
+    // A single atomic insert, never DELETE, RENAME, or activate a saved table.
+    // Duplicate keys can only be a concurrent refresh or an inactive/aliased row.
+    $lookup = $pdo->prepare('SELECT name FROM restaurant_tables WHERE name IN (' . implode(',', array_fill(0, count($missing), '?')) . ')');
+    $lookup->execute(array_keys($missing));
+    if ($lookup->fetchColumn() !== false) return true;
+    $sql = 'INSERT INTO restaurant_tables (name, sort_order, is_active) VALUES ' . implode(',', array_fill(0, count($missing), '(?,?,1)'));
+    $values = [];
+    foreach ($missing as $name => $position) {
+        $values[] = $name;
+        $values[] = $position;
+    }
+    try {
+        $pdo->prepare($sql)->execute($values);
+    } catch (PDOException $e) {
+        if (($e->errorInfo[1] ?? null) !== 1062) throw $e;
+        // Another session may have added the same rows. Reload before deciding.
+    }
+    return true;
+}
+
+function pos_has_requested_seating(array $activeTables): bool {
+    $names = [];
+    foreach ($activeTables as $table) {
+        if (pos_is_takeaway($table)) continue;
+        $name = (string)$table['name'];
+        if (preg_match('/^(?:VIP(?: მაგიდა)?|მაგიდა VIP)$/iuD', trim($name))) $name = 'VIP მაგიდა';
+        if (isset($names[$name])) return false;
+        $names[$name] = true;
+    }
+    if (count($names) !== 16 || !isset($names['VIP მაგიდა'])) return false;
+    for ($n = 1; $n <= 15; $n++) if (!isset($names['მაგიდა ' . $n])) return false;
+    return true;
+}
+
 function page_tables(): void {
     require_login();
     $day = active_day();
     if (!$day) { flash('ჯერ გახსენი სამუშაო დღე.', 'warn'); redirect_to('day'); }
     render_header('მაგიდები');
-    echo '<div class="page-head"><h1>მაგიდები</h1><span class="pill">დღე #'.(int)$day['id'].'</span></div><div class="tables-grid">';
     $stmt = db()->prepare(
         "SELECT t.id, t.name, t.sort_order, o.id AS order_id,
                 COALESCE(SUM(CASE WHEN oi.is_cancelled=0 THEN oi.quantity * oi.price ELSE 0 END), 0) AS order_total,
@@ -77,6 +127,19 @@ function page_tables(): void {
     );
     $stmt->execute([(int)$day['id']]);
     $tables = $stmt->fetchAll();
+    try {
+        if (pos_extend_dining_tables(db(), $tables) === true) {
+            $stmt->execute([(int)$day['id']]);
+            $tables = $stmt->fetchAll();
+        }
+    } catch (PDOException $e) {
+        error_log('POS seating extension did not complete: ' . $e->getCode());
+    }
+    echo '<div class="page-head"><h1>მაგიდები</h1><span class="pill">დღე #'.(int)$day['id'].'</span></div>';
+    if (!pos_has_requested_seating($tables)) {
+        echo '<div class="warn">15 მაგიდისა და VIP-ის დამატებას არსებული სიის გადამოწმება სჭირდება. არსებული მაგიდები უცვლელია.</div>';
+    }
+    echo '<div class="tables-grid">';
     foreach ($tables as $table) {
         $hasOrder = !empty($table['order_id']);
         $total = (float)$table['order_total'];
