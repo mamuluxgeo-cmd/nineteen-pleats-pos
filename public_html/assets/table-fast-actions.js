@@ -92,6 +92,41 @@
     return true;
   }
 
+
+  function setCommentOpen(form, open) {
+    var button = form.querySelector('.comment-toggle-btn');
+    var wrap = form.querySelector('.product-comment-wrap');
+    var input = form.querySelector('input[name="comment"]');
+    if (!button || !wrap || !input) return;
+    button.hidden = false;
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    button.classList.toggle('has-comment', input.value.trim() !== '');
+    wrap.hidden = !open;
+  }
+
+  // Keep the real named form input enabled, even while hidden, so FormData
+  // carries the comment exactly as before. Closing the pencil never erases it.
+  document.querySelectorAll('.compact-product-row').forEach(function (form) {
+    setCommentOpen(form, false);
+  });
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest && event.target.closest('.comment-toggle-btn');
+    if (!button) return;
+    var form = button.closest('.compact-product-row');
+    if (!form) return;
+    var open = button.getAttribute('aria-expanded') !== 'true';
+    setCommentOpen(form, open);
+    if (open) form.querySelector('input[name="comment"]').focus();
+  });
+  document.addEventListener('input', function (event) {
+    var input = event.target;
+    if (!input || input.name !== 'comment') return;
+    var form = input.closest('.compact-product-row');
+    if (!form) return;
+    var button = form.querySelector('.comment-toggle-btn');
+    if (button) button.classList.toggle('has-comment', input.value.trim() !== '');
+  });
+
   document.addEventListener('submit', function (event) {
     var form = event.target;
     if (!form || !form.classList || !form.classList.contains('product-row')) return;
@@ -124,6 +159,7 @@
       var comment = form.querySelector('input[name="comment"]');
       if (qty) qty.value = '1';
       if (comment) comment.value = '';
+      setCommentOpen(form, false);
       if (button) {
         button.textContent = 'დაემატა ✓';
         window.setTimeout(function () {

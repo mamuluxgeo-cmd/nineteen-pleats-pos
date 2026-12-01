@@ -49,24 +49,65 @@ try {
     $orderId = (int)($order['id'] ?? 0);
     $serviceRate = pos_is_takeaway($table) ? 0 : 10;
     echo '<div class="page-head" data-order-id="'.$orderId.'" data-service-rate="'.$serviceRate.'"><h1>'.h($table['name']).'</h1>'.$receiptBadge.'<div class="total-box" data-subtotal="'.number_format($total, 2, '.', '').'">'.money($total).'</div></div>';
-    echo '<section class="pos-grid"><div class="card"><h2>პროდუქტის დამატება</h2>';
+    echo <<<'POS_CATALOG_STYLE'
+
+<style>
+/* Scoped to the order-entry catalogue; the current order and payment UI are unchanged. */
+html body.app-shell .pos-grid>.product-catalog-card .category-products-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px 8px!important;margin:0 0 8px}
+html body.app-shell .pos-grid>.product-catalog-card .category-title{margin:7px 0 5px!important;padding:6px 9px!important}
+html body.app-shell .pos-grid>.product-catalog-card .compact-product-row{display:grid!important;grid-template-columns:minmax(0,1fr) 42px 30px minmax(62px,auto)!important;align-items:center!important;gap:5px!important;min-height:48px!important;min-width:0!important;margin:0!important;padding:6px!important;border:1px solid #e5d1b6!important;border-radius:10px!important;background:#fffaf4!important;box-shadow:none!important;transition:background .12s ease!important}
+html body.app-shell .pos-grid>.product-catalog-card .compact-product-row:hover{margin:0!important;padding:6px!important;background:#fff!important}
+html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .product-name{grid-column:1!important;min-width:0!important;overflow-wrap:anywhere!important}
+html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .product-name strong{font-size:.8rem!important;line-height:1.15!important}
+html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .product-name small{font-size:.68rem!important;line-height:1.1!important;margin-top:3px!important}
+html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .qty-input{grid-column:2!important;width:100%!important;min-width:0!important;min-height:32px!important;height:32px!important;padding:4px 2px!important;border-radius:7px!important;font-size:.8rem!important;text-align:center!important}
+html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .comment-toggle-btn{grid-column:3!important;display:inline-grid;place-items:center;width:30px;height:32px;padding:0;border:1px solid #d3ad81;border-radius:7px;background:#fff;color:#79532f;cursor:pointer}
+html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .comment-toggle-btn[hidden]{display:none!important}
+html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .comment-toggle-btn[aria-expanded="true"],html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .comment-toggle-btn.has-comment{background:#ead5b6;color:#51321a;border-color:#b88d59}
+html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .comment-toggle-btn svg{width:15px;height:15px}
+html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .add-product-btn{grid-column:4!important;width:100%!important;min-width:0!important;min-height:32px!important;padding:5px 7px!important;border-radius:7px!important;font-size:.72rem!important;white-space:nowrap!important}
+html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .product-comment-wrap{grid-column:1/-1!important;min-width:0}
+html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .product-comment-wrap[hidden]{display:none!important}
+html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .product-comment-wrap input{width:100%!important;min-height:32px!important;padding:6px 8px!important;border-radius:7px!important;font-size:.78rem!important}
+@media(min-width:1081px) and (max-width:1230px),(min-width:561px) and (max-width:700px){
+  html body.app-shell .pos-grid>.product-catalog-card .compact-product-row{grid-template-columns:minmax(0,1fr) 42px 30px minmax(62px,auto)!important;gap:4px!important}
+  html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .product-name{grid-column:1/-1!important}
+  html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .qty-input{grid-column:2!important}
+}
+@media(max-width:560px){
+  html body.app-shell .pos-grid>.product-catalog-card .category-products-grid{grid-template-columns:minmax(0,1fr)!important}
+  html body.app-shell .pos-grid>.product-catalog-card .compact-product-row{grid-template-columns:minmax(0,1fr) 45px 34px minmax(68px,auto)!important}
+  html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .comment-toggle-btn{width:34px;height:36px}
+  html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .qty-input,html body.app-shell .pos-grid>.product-catalog-card .compact-product-row .add-product-btn{min-height:36px!important}
+}
+</style>
+
+POS_CATALOG_STYLE;
+    echo '<section class="pos-grid"><div class="card product-catalog-card"><h2>პროდუქტის დამატება</h2>';
 
     if (!$products) echo '<p class="muted">პროდუქტები ჯერ არ არის დამატებული.</p>';
     $cat = null;
+    $gridOpen = false;
     foreach ($products as $product) {
-        if ($cat !== $product['category_name']) {
+        if (!$gridOpen || $cat !== $product['category_name']) {
+            if ($gridOpen) echo '</div>';
             $cat = $product['category_name'];
-            echo '<h3 class="category-title">'.h($cat ?: 'სხვა').'</h3>';
+            echo '<h3 class="category-title">'.h($cat ?: 'სხვა').'</h3><div class="category-products-grid">';
+            $gridOpen = true;
         }
-        echo '<form class="product-row" method="post">'
+        $productId = (int)$product['id'];
+        echo '<form class="product-row compact-product-row" method="post">'
             . '<input type="hidden" name="action" value="add_item">'
             . '<input type="hidden" name="table_id" value="'.$tableId.'">'
-            . '<input type="hidden" name="product_id" value="'.(int)$product['id'].'">'
+            . '<input type="hidden" name="product_id" value="'.$productId.'">'
             . '<div class="product-name"><strong>'.h($product['name']).'</strong><small>'.money($product['price']).'</small></div>'
-            . '<input class="qty-input" name="quantity" type="number" min="1" step="1" value="1">'
-            . '<input name="comment" placeholder="კომენტარი">'
-            . '<button class="btn">დამატება</button></form>';
+            . '<input class="qty-input" name="quantity" type="number" min="1" step="1" value="1" aria-label="რაოდენობა">'
+            . '<button type="button" class="comment-toggle-btn" hidden aria-expanded="false" aria-controls="product-comment-'.$productId.'" title="კომენტარი" aria-label="კომენტარი">'
+            . '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5-13 13H3v-5Z"/><path d="m13 6 5 5"/></svg></button>'
+            . '<button type="submit" class="btn add-product-btn">დამატება</button>'
+            . '<div class="product-comment-wrap" id="product-comment-'.$productId.'"><input name="comment" placeholder="კომენტარი" aria-label="პროდუქტის კომენტარი" maxlength="250"></div></form>';
     }
+    if ($gridOpen) echo '</div>';
 
     echo '</div><div class="card current-order-card"><h2>მიმდინარე შეკვეთა</h2>';
     if (!$items) echo '<p class="muted">შეკვეთა ჯერ ცარიელია.</p>';
@@ -112,7 +153,7 @@ try {
     }
 
     echo '</div></section>';
-    echo '<script defer src="/assets/table-fast-actions.js?v=4"></script>';
+    echo '<script defer src="/assets/table-fast-actions.js?v=5"></script>';
     render_footer();
 } catch (Throwable $e) {
     pos_render_error($e);
