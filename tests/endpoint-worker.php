@@ -25,7 +25,7 @@ $_POST = $post;
 if ($route === 'tables') {
     $_GET = ['page' => 'tables'];
     $_SERVER['REQUEST_URI'] = '/tables';
-    require $appRoot . '/index.php';
+    require $appRoot . '/tables.php';
 } elseif ($route === 'json') {
     require $appRoot . '/close_order_print.php';
 } else {
