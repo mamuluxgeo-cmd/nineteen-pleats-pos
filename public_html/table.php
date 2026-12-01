@@ -52,7 +52,18 @@ try {
     echo <<<'POS_CATALOG_STYLE'
 
 <style>
-/* Scoped to the order-entry catalogue; the current order and payment UI are unchanged. */
+/* The order column grows with its contents; only the document scrolls. */
+html body.app-shell .pos-grid>.card.current-order-card,
+html body.app-shell.page-table .pos-grid>.card.current-order-card{
+  position:static!important;
+  inset:auto!important;
+  align-self:start!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+/* Scoped to the order-entry catalogue. */
 html body.app-shell .pos-grid>.product-catalog-card .category-products-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px 8px!important;margin:0 0 8px}
 html body.app-shell .pos-grid>.product-catalog-card .category-title{margin:7px 0 5px!important;padding:6px 9px!important}
 html body.app-shell .pos-grid>.product-catalog-card .compact-product-row{display:grid!important;grid-template-columns:minmax(0,1fr) 42px 30px minmax(62px,auto)!important;align-items:center!important;gap:5px!important;min-height:48px!important;min-width:0!important;margin:0!important;padding:6px!important;border:1px solid #e5d1b6!important;border-radius:10px!important;background:#fffaf4!important;box-shadow:none!important;transition:background .12s ease!important}

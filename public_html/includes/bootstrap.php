@@ -432,7 +432,7 @@ function render_footer(): void {
         $scripts[] = '/assets/close-confirm.js?v=26';
         $scripts[] = '/assets/direct-print.js?v=9';
         $scripts[] = '/assets/table-cancel.js?v=4';
-        $scripts[] = '/assets/table-page-flow.js?v=4';
+        $scripts[] = '/assets/table-page-flow.js?v=5';
     } elseif ($route === 'history') {
         $scripts[] = '/assets/close-confirm.js?v=26';
         $scripts[] = '/assets/direct-print.js?v=9';

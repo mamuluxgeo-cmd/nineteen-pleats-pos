@@ -47,24 +47,15 @@
         max-height:none!important;
         overflow:visible!important;
       }
-      @media(min-width:981px){
-        html body.app-shell .pos-grid>.current-order-card,
-        html body.app-shell.page-table .pos-grid>.current-order-card{
-          position:sticky!important;
-          top:74px!important;
-          align-self:start!important;
-          max-height:calc(100dvh - 90px)!important;
-          overflow-y:auto!important;
-          overflow-x:hidden!important;
-        }
-      }
-      @media(max-width:980px){
-        html body.app-shell .pos-grid>.current-order-card,
-        html body.app-shell.page-table .pos-grid>.current-order-card{
-          position:static!important;
-          max-height:none!important;
-          overflow:visible!important;
-        }
+      html body.app-shell .pos-grid>.current-order-card,
+      html body.app-shell.page-table .pos-grid>.current-order-card{
+        position:static!important;
+        inset:auto!important;
+        align-self:start!important;
+        height:auto!important;
+        min-height:0!important;
+        max-height:none!important;
+        overflow:visible!important;
       }
     `;
     document.head.appendChild(style);
