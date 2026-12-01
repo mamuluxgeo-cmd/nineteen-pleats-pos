@@ -427,7 +427,7 @@ function render_footer(): void {
         $scripts[] = '/assets/close-confirm.js?v=26';
         $scripts[] = '/assets/cash-movement-polish.js?v=3';
     } elseif ($route === 'tables') {
-        $scripts[] = '/assets/tables-12.js?v=9';
+        $scripts[] = '/assets/tables-12.js?v=10';
     } elseif ($route === 'table') {
         $scripts[] = '/assets/close-confirm.js?v=26';
         $scripts[] = '/assets/direct-print.js?v=9';

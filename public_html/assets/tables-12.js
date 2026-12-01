@@ -197,6 +197,145 @@
       @media (max-width:360px) {
         .garbalia-takeaway-grid{grid-template-columns:1fr}
       }
+
+      /* Fit the entire table board, not just the dining cards, to the usable
+         browser viewport. Header/footer use their actual flex sizes. No
+         overflow:hidden: alerts and exceptionally short windows stay reachable. */
+      @media(min-width:981px){
+        html body.app-shell:has(>main.wrap>.tables-grid){
+          height:100vh!important;
+          height:100dvh!important;
+          min-height:100vh!important;
+          min-height:100dvh!important;
+          display:flex!important;
+          flex-direction:column!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>.topbar{
+          flex:0 0 auto!important;
+          min-height:clamp(48px,8vh,72px)!important;
+          padding-block:clamp(4px,.8vh,10px)!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>main.wrap{
+          flex:1 1 0!important;
+          min-height:300px!important;
+          height:auto!important;
+          padding:clamp(5px,1.3vh,16px) clamp(12px,4vw,85px)!important;
+          gap:clamp(5px,1.2vh,14px)!important;
+          justify-content:flex-start!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>main.wrap>.page-head{
+          flex:0 0 auto!important;
+          margin:0!important;
+          padding:0!important;
+          min-height:0!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>main.wrap>.page-head h1{
+          font-size:clamp(1.3rem,3.7vh,2.1rem)!important;
+          line-height:1.1!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>main.wrap>.page-head .live-date-pill{
+          min-height:clamp(28px,4.9vh,42px)!important;
+          padding:clamp(4px,.65vh,9px) 12px!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>main.wrap>.warn,
+        html body.app-shell:has(>main.wrap>.tables-grid)>main.wrap>.flash{
+          flex:0 0 auto!important;
+          margin:0!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>main.wrap>.garbalia-takeaway-section{
+          width:min(100%,1040px)!important;
+          flex:.9 1 0!important;
+          min-height:0!important;
+          display:flex!important;
+          flex-direction:column!important;
+          gap:clamp(3px,.7vh,8px)!important;
+          padding:clamp(5px,.9vh,10px)!important;
+          margin:0 auto!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid) .garbalia-takeaway-head{
+          flex:0 0 auto!important;
+          margin:0!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid) .garbalia-takeaway-head>span{
+          min-height:18px!important;
+          padding:2px 6px!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid) .garbalia-takeaway-grid{
+          flex:1 1 0!important;
+          min-height:0!important;
+          grid-template-columns:repeat(5,minmax(0,1fr))!important;
+          grid-auto-rows:minmax(48px,1fr)!important;
+          gap:clamp(4px,.8vh,9px)!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>main.wrap>.tables-grid{
+          flex:1.1 1 0!important;
+          min-height:0!important;
+          grid-template-columns:repeat(8,minmax(0,1fr))!important;
+          grid-auto-rows:minmax(56px,1fr)!important;
+          padding:0!important;
+          margin:0!important;
+          gap:clamp(5px,min(.85vw,1.3vh),14px)!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>main.wrap>.tables-grid>.table-card,
+        html body.app-shell:has(>main.wrap>.tables-grid) .garbalia-takeaway-grid>.table-card{
+          min-height:0!important;
+          height:auto!important;
+          min-width:0!important;
+          padding:clamp(3px,.85vh,12px) clamp(4px,.65vw,12px)!important;
+          border-radius:clamp(10px,2.8vh,25px)!important;
+          display:flex!important;
+          justify-content:center!important;
+          align-items:center!important;
+          text-align:center!important;
+          gap:clamp(2px,.65vh,8px)!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>main.wrap>.tables-grid>.table-card span,
+        html body.app-shell:has(>main.wrap>.tables-grid) .garbalia-takeaway-grid>.table-card span{
+          font-size:clamp(.72rem,min(1.25vw,2.35vh),1.42rem)!important;
+          white-space:normal!important;
+          overflow-wrap:anywhere!important;
+          line-height:1.12!important;
+          text-align:center!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>main.wrap>.tables-grid>.table-card strong,
+        html body.app-shell:has(>main.wrap>.tables-grid) .garbalia-takeaway-grid>.table-card strong{
+          margin:0!important;
+          min-width:0!important;
+          max-width:100%!important;
+          padding:clamp(2px,.45vh,6px) clamp(4px,.55vw,10px)!important;
+          font-size:clamp(.61rem,min(.89vw,1.72vh),.94rem)!important;
+          line-height:1.1!important;
+          white-space:normal!important;
+          overflow-wrap:anywhere!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid) .garbalia-takeaway-grid>.table-card span:before{
+          width:clamp(12px,2.25vh,21px)!important;
+          height:clamp(12px,2.25vh,21px)!important;
+          margin-right:4px!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>.app-footer{
+          flex:0 0 auto!important;
+          margin-top:0!important;
+          padding:0 clamp(12px,4vw,85px) clamp(3px,.8vh,10px)!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>.app-footer .footer-inner{
+          width:100%!important;
+          padding:clamp(4px,1vh,12px) 0!important;
+          gap:10px!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>.app-footer .footer-mark{
+          width:clamp(34px,7vh,76px)!important;
+          height:clamp(24px,4.5vh,44px)!important;
+          flex:0 0 clamp(34px,7vh,76px)!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>.app-footer .footer-credit{
+          font-size:clamp(.68rem,1.5vh,.9rem)!important;
+        }
+        html body.app-shell:has(>main.wrap>.tables-grid)>.app-footer .whatsapp-link{
+          min-height:26px!important;
+          padding:4px 11px!important;
+        }
+      }
     `;
     document.head.appendChild(style);
   }
