@@ -25,8 +25,7 @@ function offlinePage() {
 }
 
 function isStaticAsset(url) {
-  return url.pathname.indexOf('/assets/') === 0 ||
-    url.pathname === '/Logo.png' ||
+  return url.pathname === '/Logo.png' ||
     url.pathname === '/manifest.webmanifest' ||
     /\.(?:css|js|png|jpg|jpeg|svg|webp|ico|woff2?)$/i.test(url.pathname);
 }
@@ -50,15 +49,15 @@ self.addEventListener('fetch', function (event) {
 
   if (!isStaticAsset(url)) return;
 
-  // All application CSS/JS URLs are versioned (?v=...). Serve a cached version
-  // immediately for zero-wait UI startup, then refresh that exact URL in the
-  // background. A new deployment changes the URL/version, so stale code cannot
-  // mask a new build while repeat page loads avoid unnecessary network waits.
+  // Serve cached CSS/JS immediately. For versioned assets, let the browser's
+  // normal HTTP cache honor the server's 5-minute freshness window instead of
+  // forcing a network revalidation on every navigation. Unversioned code is
+  // still explicitly revalidated. HTML and POST requests never use this cache.
   if (isCodeAsset(url)) {
     event.respondWith(
       caches.open(STATIC_CACHE).then(function (cache) {
         return cache.match(event.request).then(function (cached) {
-          const refresh = fetch(event.request, {cache: 'no-cache'}).then(function (response) {
+          const refresh = fetch(event.request, {cache: url.searchParams.has('v') ? 'default' : 'no-cache'}).then(function (response) {
             if (response && response.ok) cache.put(event.request, response.clone());
             return response;
           }).catch(function () { return null; });
