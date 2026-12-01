@@ -120,32 +120,70 @@
         font-size:.70rem;
         vertical-align:middle;
       }
+      /* Keep 16 dining seats in two equal rows on desktop and laptops.
+         Fluid viewport units scale the cards without zoom or horizontal scroll. */
       html body.app-shell main.wrap:has(.tables-grid)>.tables-grid{
-        width:min(1380px,100%)!important;
+        width:100%!important;
+        max-width:none!important;
         margin:0 auto!important;
         flex:0 0 auto!important;
         align-self:center!important;
+        display:grid!important;
+        grid-template-columns:repeat(8,minmax(0,1fr))!important;
+        gap:clamp(6px,.85vw,16px)!important;
+        padding-block:clamp(5px,1.2vh,14px)!important;
+        align-items:stretch!important;
       }
-      @media (min-width:1250px) {
-        html body.app-shell:has(.tables-grid) main.wrap .tables-grid {
-          grid-template-columns:repeat(6,minmax(0,1fr))!important;
-          gap:14px!important;
-        }
-        html body.app-shell:has(.tables-grid) main.wrap .table-card {
-          min-height:clamp(122px,13.5vh,154px)!important;
-          padding-left:13px!important;
-          padding-right:13px!important;
-        }
-        html body.app-shell:has(.tables-grid) main.wrap .garbalia-takeaway-grid .table-card{
-          min-height:66px!important;
-          padding:8px 9px!important;
-        }
+      html body.app-shell main.wrap:has(.tables-grid)>.tables-grid>.table-card{
+        min-width:0!important;
+        min-height:clamp(76px,min(8.2vw,15vh),156px)!important;
+        height:auto!important;
+        padding:clamp(6px,.8vw,15px)!important;
+        border-radius:clamp(13px,1.65vw,26px)!important;
+        align-items:center!important;
+        justify-content:center!important;
+        text-align:center!important;
       }
-      @media (min-width:981px) and (max-width:1249px) {
-        html body.app-shell:has(.tables-grid) main.wrap .tables-grid {
-          grid-template-columns:repeat(4,minmax(0,1fr))!important;
+      html body.app-shell main.wrap:has(.tables-grid)>.tables-grid>.table-card span{
+        width:100%!important;
+        font-size:clamp(.72rem,1.23vw,1.42rem)!important;
+        line-height:1.16!important;
+        white-space:normal!important;
+        overflow-wrap:anywhere!important;
+        text-align:center!important;
+      }
+      html body.app-shell main.wrap:has(.tables-grid)>.tables-grid>.table-card strong{
+        min-width:0!important;
+        max-width:100%!important;
+        margin-top:clamp(4px,.65vw,11px)!important;
+        padding:clamp(3px,.3vw,6px) clamp(4px,.55vw,10px)!important;
+        font-size:clamp(.62rem,.86vw,.94rem)!important;
+        line-height:1.2!important;
+        white-space:normal!important;
+        overflow-wrap:anywhere!important;
+        text-align:center!important;
+        justify-content:center!important;
+      }
+      @media (min-width:981px){
+        html body.app-shell main.wrap:has(.tables-grid){
+          width:100%!important;
+          max-width:none!important;
+          padding-inline:clamp(12px,4vw,85px)!important;
+          gap:clamp(8px,1.3vh,20px)!important;
         }
-        .garbalia-takeaway-section{width:min(940px,calc(100% - 24px))}
+        html body.app-shell main.wrap:has(.tables-grid)>.page-head{width:100%!important}
+        .garbalia-takeaway-section{width:min(100%,1040px)!important}
+      }
+      @media (min-width:701px) and (max-width:980px){
+        html body.app-shell main.wrap:has(.tables-grid)>.tables-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+        html body.app-shell main.wrap:has(.tables-grid)>.tables-grid>.table-card span{font-size:clamp(.9rem,1.8vw,1.2rem)!important}
+        html body.app-shell main.wrap:has(.tables-grid)>.tables-grid>.table-card strong{font-size:.76rem!important}
+      }
+      @media (max-width:700px){
+        html body.app-shell main.wrap:has(.tables-grid)>.tables-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+        html body.app-shell main.wrap:has(.tables-grid)>.tables-grid>.table-card{min-height:88px!important}
+        html body.app-shell main.wrap:has(.tables-grid)>.tables-grid>.table-card span{font-size:clamp(.92rem,3.2vw,1.16rem)!important}
+        html body.app-shell main.wrap:has(.tables-grid)>.tables-grid>.table-card strong{font-size:.75rem!important}
       }
       @media (max-width:980px) {
         .garbalia-takeaway-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
