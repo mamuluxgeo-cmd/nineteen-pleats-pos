@@ -96,6 +96,21 @@ html body.app-shell .product-list-card.product-detail-list .product-details-tabl
 @media(max-width:820px){.page-products .product-add-card form.cost-product-form{grid-template-columns:1fr 1fr!important}.page-products .product-add-card form.cost-product-form .btn{grid-column:1/-1!important}}
 @media(max-width:640px){.page-products .product-add-card form.cost-product-form{grid-template-columns:1fr!important}}
 
+
+/* Fast local product search and combined filters. */
+.product-detail-list .product-filter-bar{display:grid;grid-template-columns:minmax(190px,2fr) minmax(125px,1fr) minmax(105px,.8fr) minmax(85px,.65fr) minmax(85px,.65fr) minmax(150px,1.2fr) auto;gap:9px;align-items:end;padding:12px;margin:0 0 14px;border:1px solid #e5d1b6;border-radius:12px;background:#f8f1e8}
+.product-detail-list .product-filter-bar[hidden]{display:none!important}
+.product-detail-list .product-filter-bar label{min-width:0;display:grid;gap:5px;font-size:.75rem;font-weight:800;color:#65503e}
+.product-detail-list .product-filter-bar input,.product-detail-list .product-filter-bar select{width:100%;min-width:0;min-height:38px!important;padding:7px 9px!important;border:1px solid #d8c3aa;border-radius:7px;font-size:.81rem!important;background:#fff;color:#39271c}
+.product-detail-list .product-filter-bar input:focus,.product-detail-list .product-filter-bar select:focus{outline:2px solid #c4a779;outline-offset:1px}
+.product-detail-list .product-filter-bar .product-filter-clear{min-height:38px!important;width:auto!important;padding:7px 10px!important;border-radius:7px;font-size:.75rem!important;background:#e8d9c6;color:#503a29!important;white-space:nowrap}
+.product-detail-list .product-filter-message{margin:0 0 9px;font-size:.8rem;color:#a23b31;font-weight:700}
+html body.app-shell .product-list-card.product-detail-list .product-details-table tr[hidden]{display:none!important}
+html body.app-shell .product-list-card.product-detail-list .product-details-table .product-empty-row td{text-align:center!important;padding:22px 10px!important;color:#7a6657!important}
+@media(max-width:1190px){.product-detail-list .product-filter-bar{grid-template-columns:repeat(3,minmax(0,1fr))}.product-detail-list .product-filter-search{grid-column:span 2}}
+@media(max-width:700px){.product-detail-list .product-filter-bar{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.product-detail-list .product-filter-search{grid-column:1/-1}}
+@media(max-width:350px){.product-detail-list .product-filter-bar{grid-template-columns:1fr}.product-detail-list .product-filter-search{grid-column:auto}}
+
 /* Premium product editor modal */
 .garbalia-product-modal[hidden]{display:none!important}
 .garbalia-product-modal{position:fixed;inset:0;z-index:11000;display:grid;place-items:center;padding:18px;background:rgba(43,27,16,.48);backdrop-filter:blur(8px);opacity:0;transition:opacity .16s ease}
@@ -145,7 +160,25 @@ body.garbalia-modal-open{overflow:hidden!important}
   </div>
 
   <div class="card product-list-card product-detail-list">
-    <h2>პროდუქტების სია <small class="muted" style="font-weight:500;font-size:.75rem;margin-left:8px"><?= count($products) ?> პროდუქტი</small></h2>
+    <h2>პროდუქტების სია <small class="muted" id="product-visible-count" aria-live="polite" style="font-weight:500;font-size:.75rem;margin-left:8px"><?= count($products) ?> პროდუქტი</small></h2>
+    <?php
+      $filterCategories = [];
+      foreach ($products as $filterProduct) {
+          $key = $filterProduct['category_id'] === null ? 'none' : 'cat-' . (int)$filterProduct['category_id'];
+          $filterCategories[$key] = $filterProduct['category_name'] ?? 'კატეგორიის გარეშე';
+      }
+      asort($filterCategories, SORT_NATURAL | SORT_FLAG_CASE);
+    ?>
+    <div class="product-filter-bar" id="product-filter-bar" role="group" aria-label="პროდუქტების ძებნა და ფილტრაცია" hidden>
+      <label class="product-filter-search">ძებნა სახელით<input id="product-search" type="search" placeholder="მოძებნე პროდუქტი..." autocomplete="off"></label>
+      <label>კატეგორია<select id="product-category-filter"><option value="">ყველა კატეგორია</option><?php foreach ($filterCategories as $key => $label): ?><option value="<?= h($key) ?>"><?= h($label) ?></option><?php endforeach; ?></select></label>
+      <label>სტატუსი<select id="product-status-filter"><option value="">ყველა</option><option value="1">აქტიური</option><option value="0">გათიშული</option></select></label>
+      <label>ფასი ₾ — დან<input id="product-min-price" type="number" min="0" step="0.01" placeholder="მინ."></label>
+      <label>ფასი ₾ — მდე<input id="product-max-price" type="number" min="0" step="0.01" placeholder="მაქს."></label>
+      <label>სორტირება<select id="product-sort"><option value="default">სტანდარტული</option><option value="name-asc">სახელი ↑</option><option value="name-desc">სახელი ↓</option><option value="category-asc">კატეგორია ↑</option><option value="category-desc">კატეგორია ↓</option><option value="price-asc">ფასი: დაბლიდან მაღლა</option><option value="price-desc">ფასი: მაღლიდან დაბლა</option><option value="status-desc">აქტიური პირველად</option><option value="status-asc">გათიშული პირველად</option><option value="profit-desc">მოგება: მაღლიდან დაბლა</option><option value="profit-asc">მოგება: დაბლიდან მაღლა</option></select></label>
+      <button type="button" class="btn product-filter-clear" id="product-filter-clear">გასუფთავება</button>
+    </div>
+    <p class="product-filter-message" id="product-filter-message" role="status" hidden></p>
     <div class="table-wrap" tabindex="0" role="region" aria-label="პროდუქტების სია">
       <table class="product-details-table">
         <thead><tr><th scope="col">პროდუქტი</th><th scope="col">კატეგორია</th><th scope="col" class="product-number">ფასი</th><th scope="col" class="product-number">თვითღირებულება</th><th scope="col" class="product-number">მოგება / ც.</th><th scope="col" class="product-number">მარჟა</th><th scope="col" class="product-status">სტატუსი</th><th scope="col" style="text-align:right!important">მოქმედებები</th></tr></thead>
@@ -154,9 +187,9 @@ body.garbalia-modal-open{overflow:hidden!important}
           $profit = product_unit_profit($p);
           $margin = product_margin_percent($p);
         ?>
-          <tr>
+          <tr data-product-row data-category="<?= h($p['category_id'] === null ? 'none' : 'cat-' . (int)$p['category_id']) ?>" data-price="<?= h($p['price']) ?>" data-active="<?= (int)$p['is_active'] ? 1 : 0 ?>" data-profit="<?= h($profit) ?>">
             <td class="product-name"><?= h($p['name']) ?></td>
-            <td class="product-category"><?= h($p['category_name']) ?></td>
+            <td class="product-category"><?= h($p['category_name'] ?? 'კატეგორიის გარეშე') ?></td>
             <td class="product-number product-price"><?= money($p['price']) ?></td>
             <td class="product-number"><?= money($p['cost']) ?></td>
             <td class="product-number product-profit <?= $profit < 0 ? 'negative' : '' ?>"><?= money($profit) ?></td>
@@ -173,7 +206,7 @@ body.garbalia-modal-open{overflow:hidden!important}
             </div></td>
           </tr>
         <?php endforeach; ?>
-        <?php if (!$products): ?><tr><td colspan="8">პროდუქტები არ არის დამატებული.</td></tr><?php endif; ?>
+        <tr class="product-empty-row" id="product-filter-empty" <?= $products ? 'hidden' : '' ?>><td colspan="8"><?= $products ? 'ამ ფილტრებით პროდუქტი ვერ მოიძებნა.' : 'პროდუქტები არ არის დამატებული.' ?></td></tr>
         </tbody>
       </table>
     </div>
@@ -246,6 +279,86 @@ body.garbalia-modal-open{overflow:hidden!important}
 
     if (editMode) openModal();
   }
+
+
+  function setupProductFilters() {
+    const bar = document.getElementById('product-filter-bar');
+    const tbody = document.querySelector('.product-details-table tbody');
+    if (!bar || !tbody) return;
+    const search = document.getElementById('product-search');
+    const category = document.getElementById('product-category-filter');
+    const status = document.getElementById('product-status-filter');
+    const min = document.getElementById('product-min-price');
+    const max = document.getElementById('product-max-price');
+    const sort = document.getElementById('product-sort');
+    const count = document.getElementById('product-visible-count');
+    const empty = document.getElementById('product-filter-empty');
+    const message = document.getElementById('product-filter-message');
+    const normalize = function (value) {
+      return String(value).normalize('NFC').toLocaleLowerCase('ka').trim();
+    };
+    const collator = new Intl.Collator('ka', {numeric: true, sensitivity: 'base'});
+    const entries = Array.from(tbody.querySelectorAll('tr[data-product-row]')).map(function (row, index) {
+      const name = row.querySelector('.product-name').textContent.trim();
+      const categoryName = row.querySelector('.product-category').textContent.trim();
+      return {row: row, index: index, name: name, searchName: normalize(name), categoryName: categoryName,
+        category: row.dataset.category, active: row.dataset.active, price: Number(row.dataset.price), profit: Number(row.dataset.profit)};
+    });
+    let previousSort = null;
+    function applyFilters() {
+      const terms = normalize(search.value).split(/\s+/).filter(Boolean);
+      const low = min.value === '' ? null : min.valueAsNumber;
+      const high = max.value === '' ? null : max.valueAsNumber;
+      const invalid = min.validity.badInput || max.validity.badInput ||
+        (low !== null && (!Number.isFinite(low) || low < 0)) ||
+        (high !== null && (!Number.isFinite(high) || high < 0)) ||
+        (low !== null && high !== null && low > high);
+      message.hidden = !invalid;
+      message.textContent = invalid ? 'მიუთითე სწორი ფასის დიაპაზონი (მინიმალური ფასი მაქსიმალურზე მეტი არ უნდა იყოს).' : '';
+      let visible = 0;
+      entries.forEach(function (entry) {
+        const match = !invalid && terms.every(function (term) { return entry.searchName.includes(term); }) &&
+          (!category.value || entry.category === category.value) &&
+          (!status.value || entry.active === status.value) &&
+          (low === null || entry.price >= low) &&
+          (high === null || entry.price <= high);
+        entry.row.hidden = !match;
+        if (match) visible++;
+      });
+      if (sort.value !== previousSort) {
+        const order = entries.slice();
+        const parts = sort.value.split('-');
+        const field = parts[0];
+        const direction = parts[1] === 'desc' ? -1 : 1;
+        order.sort(function (a, b) {
+          let result = 0;
+          if (field === 'name') result = collator.compare(a.name, b.name);
+          else if (field === 'category') result = collator.compare(a.categoryName, b.categoryName);
+          else if (field === 'price') result = a.price - b.price;
+          else if (field === 'profit') result = a.profit - b.profit;
+          else if (field === 'status') result = Number(a.active) - Number(b.active);
+          return result * direction || a.index - b.index;
+        });
+        const fragment = document.createDocumentFragment();
+        order.forEach(function (entry) { fragment.appendChild(entry.row); });
+        tbody.insertBefore(fragment, empty);
+        previousSort = sort.value;
+      }
+      count.textContent = visible + ' / ' + entries.length + ' პროდუქტი';
+      empty.hidden = visible !== 0;
+    }
+    [search, min, max].forEach(function (control) { control.addEventListener('input', applyFilters); });
+    [category, status, sort].forEach(function (control) { control.addEventListener('change', applyFilters); });
+    document.getElementById('product-filter-clear').addEventListener('click', function () {
+      [search, category, status, min, max].forEach(function (control) { control.value = ''; });
+      sort.value = 'default';
+      applyFilters();
+      search.focus();
+    });
+    bar.hidden = false;
+    applyFilters();
+  }
+  setupProductFilters();
 
   window.addEventListener('load', setupProductModal);
 })();
