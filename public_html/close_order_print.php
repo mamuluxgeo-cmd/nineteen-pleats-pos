@@ -17,13 +17,54 @@ function close_print_fail(string $message, int $status = 400): void {
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') close_print_fail('არასწორი მოთხოვნა.', 405);
-if (($_POST['service_charge_version'] ?? '') !== '1') {
+$isDay = ($_POST['action'] ?? '') === 'close_day';
+if (!$isDay && ($_POST['service_charge_version'] ?? '') !== '1') {
     close_print_fail('სისტემა განახლდა — განაახლე გვერდი და ხელახლა დაადასტურე ანგარიში.', 409);
 }
 
 $pdo = null;
 $savedOrderId = 0;
+$savedDayId = 0;
+
+// Reserve a 20-digit namespace, outside ordinary numeric order IDs.
+function closure_print_batch(string $prefix, int $id): string {
+    return $prefix . str_pad((string)$id, 19, '0', STR_PAD_LEFT) . '-1';
+}
+
 try {
+    if ($isDay) {
+        $expectedDayId = (int)($_POST['expected_day_id'] ?? 0);
+        $cash = $_POST['closing_cash'] ?? '';
+        if ($expectedDayId <= 0 || !is_numeric($cash) || !is_finite((float)$cash) || (float)$cash < 0) {
+            close_print_fail('განაახლე გვერდი და მიუთითე სალაროში დათვლილი ნაღდი თანხა.', 422);
+        }
+        $day = pos_close_day((float)$cash, trim((string)($_POST['close_note'] ?? '')), $expectedDayId);
+        $savedDayId = $day['id'];
+        $summary = $day['summary'];
+        $lines = [
+            cfg('restaurant_name', 'ცხრამეტი ნაოჭი'),
+            'სამუშაო დღის დახურვა #' . $savedDayId,
+            'დრო: ' . date('Y-m-d H:i'),
+            str_repeat('-', 32),
+            'დახურული ანგარიშები: ' . $summary['orders_count'],
+            'სულ გაყიდვა: ' . money($summary['sales_total']),
+            'ნაღდი ნავაჭრი: ' . money($summary['cash_total']),
+            'ბარათი: ' . money($summary['card_total']),
+            'საწყისი ნაღდი: ' . money($day['opening_cash']),
+            'სალაროს მოძრაობა: ' . money($day['cash_net']),
+            'მოსალოდნელი ნაღდი: ' . money($day['expected_cash']),
+            'დათვლილი ნაღდი: ' . money($day['closing_cash']),
+            'სხვაობა: ' . money($day['cash_difference']),
+        ];
+        echo json_encode([
+            'ok' => true,
+            'receipt_number' => $savedDayId,
+            'redirect' => '/history',
+            'final_print_batch' => closure_print_batch('8', $savedDayId),
+            'final' => ['text' => implode("\n", $lines), 'font_size' => 13],
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        exit;
+    }
     $closed = pos_close_order((int)($_POST['table_id'] ?? 0), $_POST);
     $closedOrder = $closed['order'];
     $table = $closed['table'];
@@ -38,6 +79,7 @@ try {
         'order_id' => $orderId,
         'receipt_number' => $receiptNumber,
         'redirect' => '/tables',
+        'final_print_batch' => closure_print_batch('9', $orderId),
         'final' => [
             'text' => build_configurable_final_receipt($table, $closedOrder, $items, $receiptNumber),
             'font_size' => (int)$template['font_size'],
@@ -50,6 +92,9 @@ try {
 } catch (Throwable $e) {
     if ($pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
     pos_record_error($e);
+    if ($savedDayId > 0) {
+        close_print_fail('დღე დაიხურა, მაგრამ ქვითრის მომზადება ვერ მოხერხდა. დახურვა არ გაიმეორო.', 500);
+    }
     if ($savedOrderId > 0) {
         close_print_fail('მაგიდა დაიხურა, მაგრამ ქვითრის მომზადება ვერ მოხერხდა. ქვითარი გახსენი ისტორიიდან; მაგიდის ხელახლა დახურვა საჭირო არ არის.', 500);
     }
