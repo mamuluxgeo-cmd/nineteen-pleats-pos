@@ -418,7 +418,7 @@ function garbalia_request_route(): string {
 function render_footer(): void {
     $route = garbalia_request_route();
     $scripts = [
-        '/assets/app.js?v=29',
+        '/assets/app.js?v=30',
         '/assets/app-loader.js?v=29',
         '/assets/pwa-install.js?v=4',
     ];
