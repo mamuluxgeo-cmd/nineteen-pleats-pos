@@ -185,6 +185,7 @@ foreach (['json', 'legacy'] as $route) {
         test_money($feeSql->fetchColumn(), $case['service'], $label . ': report SQL equals receipt helper');
         if ($result !== null) {
             test_equal($result['ok'], true, $label . ': JSON success');
+            test_equal($result['final_print_batch'], '9' . str_pad((string)$fixture['order_id'], 19, '0', STR_PAD_LEFT) . '-1', $label . ': final receipt batch ID');
             test_assert(strpos($result['final']['text'], 'საბოლოო ჯამი: ' . number_format($case['total'], 2) . ' GEL') !== false, $label . ': actual final receipt');
             test_equal(strpos($result['final']['text'], 'მომსახურება') !== false, $case['service'] > 0, $label . ': correct receipt fee visibility');
         }
@@ -213,3 +214,21 @@ test_finish('Original-schema close endpoint integration');
 require __DIR__ . '/performance.php';
 
 if (getenv('POS_TEST_BENCHMARK') === '1') require __DIR__ . '/benchmark.php';
+
+$pdo->exec("UPDATE business_days SET status='closed', closed_at=NOW() WHERE status='open'");
+$pdo->exec("INSERT INTO business_days (opened_by,status,opening_cash) VALUES (1,'open',100)");
+$receiptDayId = (int)$pdo->lastInsertId();
+$input = ['action'=>'close_day', 'expected_day_id'=>$receiptDayId, 'closing_cash'=>'103.50'];
+$stale = invoke_close($appRoot, 'json', array_merge($input, ['expected_day_id'=>$receiptDayId + 1]));
+test_equal($stale['ok'], false, 'a stale day form cannot close the current business day');
+$closedDayResult = invoke_close($appRoot, 'json', $input);
+test_equal($closedDayResult['ok'], true, 'day closes through receipt endpoint');
+test_equal($closedDayResult['redirect'], '/history', 'day receipt returns to history');
+test_equal($closedDayResult['final_print_batch'], '8' . str_pad((string)$receiptDayId, 19, '0', STR_PAD_LEFT) . '-1', 'day receipt batch is separate from table batches');
+test_assert(strpos($closedDayResult['final']['text'], 'სხვაობა: 3.50 GEL') !== false, 'day receipt shows the recorded cash difference');
+$newDay = $pdo->query('SELECT * FROM business_days WHERE id=' . $receiptDayId)->fetch();
+test_equal($newDay['status'], 'closed', 'day status persisted');
+test_money($newDay['cash_difference'], 3.50, 'day report agrees with saved cash difference');
+$again = invoke_close($appRoot, 'json', $input);
+test_equal($again['ok'], false, 'duplicate day close returns no second receipt');
+test_finish('Closed business day print endpoint');
