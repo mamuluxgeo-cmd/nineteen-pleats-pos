@@ -175,47 +175,59 @@
     });
   }
 
-  function closeAndPrint(form) {
-    if (form.dataset.directClosePrinting === '1') return;
-    const modal = document.querySelector('.garbalia-close-modal');
-    const button = modal ? modal.querySelector('[data-confirm-close]') : null;
+  function closeAndPrint(form, isDay) {
+    if (form.dataset.directClosePrinting === '1' || window.garbaliaOutcomeUnknown) return;
+    const modal = isDay ? null : document.querySelector('.garbalia-close-modal');
+    const button = isDay ? form.querySelector('button[type="submit"],button:not([type])') :
+      modal && modal.querySelector('[data-confirm-close]');
     const originalText = button ? button.textContent : '';
-    const printWindow = window.open('', '_blank', 'width=460,height=760');
-    if (!printWindow) {
-      form.dataset.garbaliaConfirmedClose = '0';
-      alert('ბრაუზერმა ბეჭდვის ფანჯარა დაბლოკა. დაუშვი Pop-ups pos.cours.ge-სთვის.');
-      return;
-    }
-
-    loadingWindow(printWindow, 'საბოლოო ქვითარი მზადდება…', 'მაგიდა იხურება და ქვითარი პირდაპირ გადავა ბეჭდვაზე.');
+    const bridge = window.garbaliaPrintBridge;
+    const body = new FormData(form);
+    const closed = isDay ? 'დღე დაიხურა' : 'მაგიდა დაიხურა';
+    let saved = false;
     form.dataset.directClosePrinting = '1';
-    if (button) {
-      button.disabled = true;
-      button.textContent = 'იხურება…';
-    }
+    if (button) { button.disabled = true; button.textContent = 'იხურება…'; }
 
     window.garbaliaActionRequest('/close_order_print.php', {
-      method: 'POST',
-      body: new FormData(form),
-      credentials: 'same-origin',
-      headers: {'Accept':'application/json'}
-    }).then(function (data) {
-      const finalText = data.final && data.final.text ? data.final.text : '';
-      const finalSize = Math.max(10, Math.min(18, Number(data.final && data.final.font_size) || 13));
-      printWindow.document.open();
-      printWindow.document.write(singleReceiptDocument(finalText, finalSize, 'საბოლოო ქვითარი #' + (data.receipt_number || '')));
-      printWindow.document.close();
-      goToTables(data.redirect || '/tables');
+      method: 'POST', body: body, credentials: 'same-origin', headers: {'Accept':'application/json'}
+    }).then(async function (data) {
+      saved = true;
+      if (!bridge || typeof bridge.printBatch !== 'function') {
+        alert(closed + '. ავტომატური ბეჭდვა მხოლოდ „19 ნაოჭის“ Windows აპიდან მუშაობს.');
+      } else {
+        try {
+          if (typeof data.final_print_batch !== 'string' || !data.final) throw new Error('Missing final print data');
+          const result = await bridge.printBatch({
+            batchId: data.final_print_batch, receiptNumber: data.receipt_number, bar: data.final
+          });
+          if (!result || result.bar !== 'queued') throw new Error('Print status unknown');
+        } catch (error) {
+          alert(closed + ', მაგრამ ბარში ბეჭდვა ვერ დადასტურდა. შეამოწმე ბარის პრინტერი და Windows-ის რიგი. დახურვა აღარ გაიმეორო.');
+        }
+      }
+      goToTables(data.redirect || (isDay ? '/history' : '/tables'));
     }).catch(function (error) {
-      try { printWindow.close(); } catch (closeError) {}
-      form.dataset.directClosePrinting = '0';
-      form.dataset.garbaliaConfirmedClose = '0';
+      if (!saved && !window.garbaliaOutcomeUnknown) {
+        form.dataset.directClosePrinting = '0';
+        form.dataset.garbaliaConfirmedClose = '0';
+      }
       if (button) {
-        button.disabled = !!window.garbaliaOutcomeUnknown;
+        button.disabled = saved || !!window.garbaliaOutcomeUnknown;
         button.textContent = originalText;
       }
-      alert(error && error.message ? error.message : 'მაგიდის დახურვა ვერ მოხერხდა.');
+      alert(error && error.message ? error.message : 'დახურვა ვერ დადასტურდა.');
     });
+  }
+
+  function initDayClosePrint() {
+    document.addEventListener('submit', function (event) {
+      const form = event.target;
+      const action = form && form.querySelector ? form.querySelector('input[name="action"]') : null;
+      if (!action || action.value !== 'close_day' || event.defaultPrevented) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      closeAndPrint(form, true);
+    }, true);
   }
 
   function installClosePrintSubmitBridge() {
@@ -288,6 +300,7 @@
     addReceiptSettingsNav();
     installClosePrintSubmitBridge();
     initDirectPrint();
+    initDayClosePrint();
     initConfiguredSinglePrint();
     window.setTimeout(addReceiptSettingsNav, 300);
   }
