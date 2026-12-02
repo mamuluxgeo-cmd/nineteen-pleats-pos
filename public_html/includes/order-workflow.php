@@ -215,17 +215,27 @@ function pos_cash_movement(string $type, float $amount, string $note): void {
     }
 }
 
-function pos_close_day(float $closingCash, string $note): void {
+function pos_close_day(float $closingCash, string $note, ?int $expectedDayId = null): array {
     $pdo = db();
     try {
         $pdo->beginTransaction();
         $day = pos_locked_day($pdo, true);
+        if ($expectedDayId !== null && (int)$day['id'] !== $expectedDayId) {
+            throw new InvalidArgumentException('სამუშაო დღე შეიცვალა. განაახლე გვერდი.');
+        }
         if (open_orders_count((int)$day['id']) > 0) throw new InvalidArgumentException('დღის დახურვამდე ყველა მაგიდა უნდა დაიხუროს.');
         $summary = day_summary((int)$day['id']);
-        $expected = (float)$day['opening_cash'] + $summary['cash_total'] + cash_movements_net((int)$day['id']);
+        $cashNet = cash_movements_net((int)$day['id']);
+        $expected = (float)$day['opening_cash'] + $summary['cash_total'] + $cashNet;
         $pdo->prepare("UPDATE business_days SET status='closed', closed_by=?, closed_at=NOW(), closing_cash=?, expected_cash=?, cash_difference=?, close_note=? WHERE id=? AND status='open'")
             ->execute([current_user()['id'], $closingCash, $expected, $closingCash - $expected, mb_substr($note, 0, 250), $day['id']]);
         $pdo->commit();
+        return [
+            'id' => (int)$day['id'], 'summary' => $summary,
+            'opening_cash' => (float)$day['opening_cash'], 'cash_net' => $cashNet,
+            'expected_cash' => $expected, 'closing_cash' => $closingCash,
+            'cash_difference' => $closingCash - $expected,
+        ];
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $error;

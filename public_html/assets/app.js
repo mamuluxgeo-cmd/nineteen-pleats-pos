@@ -428,7 +428,10 @@ document.addEventListener('submit', function (event) {
       confirmText: 'დიახ, სწორია',
       cancelText: 'არა',
       confirmClass: 'danger',
-      onConfirm: function () { submitFormAfterConfirm(form); }
+      onConfirm: function () {
+        form.dataset.garbaliaConfirmedDayClose = '1';
+        submitFormAfterConfirm(form);
+      }
     });
     return;
   }
