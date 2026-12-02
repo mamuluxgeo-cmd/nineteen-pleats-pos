@@ -225,7 +225,7 @@ $closedDayResult = invoke_close($appRoot, 'json', $input);
 test_equal($closedDayResult['ok'], true, 'day closes through receipt endpoint');
 test_equal($closedDayResult['redirect'], '/history', 'day receipt returns to history');
 test_equal($closedDayResult['final_print_batch'], '8' . str_pad((string)$receiptDayId, 19, '0', STR_PAD_LEFT) . '-1', 'day receipt batch is separate from table batches');
-test_assert(strpos($closedDayResult['final']['text'], 'სხვაობა: 3.50 GEL') !== false, 'day receipt shows the recorded cash difference');
+test_assert(strpos($closedDayResult['final']['text'], 'სხვაობა: 3.50 ₾') !== false, 'day receipt shows the recorded cash difference');
 $newDay = $pdo->query('SELECT * FROM business_days WHERE id=' . $receiptDayId)->fetch();
 test_equal($newDay['status'], 'closed', 'day status persisted');
 test_money($newDay['cash_difference'], 3.50, 'day report agrees with saved cash difference');
