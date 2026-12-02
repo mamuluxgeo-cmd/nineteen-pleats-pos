@@ -210,6 +210,7 @@
       if (!saved && !window.garbaliaOutcomeUnknown) {
         form.dataset.directClosePrinting = '0';
         form.dataset.garbaliaConfirmedClose = '0';
+        form.dataset.garbaliaConfirmedDayClose = '0';
       }
       if (button) {
         button.disabled = saved || !!window.garbaliaOutcomeUnknown;
@@ -217,17 +218,6 @@
       }
       alert(error && error.message ? error.message : 'დახურვა ვერ დადასტურდა.');
     });
-  }
-
-  function initDayClosePrint() {
-    document.addEventListener('submit', function (event) {
-      const form = event.target;
-      const action = form && form.querySelector ? form.querySelector('input[name="action"]') : null;
-      if (!action || action.value !== 'close_day' || event.defaultPrevented) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      closeAndPrint(form, true);
-    }, true);
   }
 
   function installClosePrintSubmitBridge() {
@@ -240,6 +230,10 @@
       if (action && action.value === 'close_order' && this.dataset.garbaliaConfirmedClose === '1') {
         // A second confirmation while printing must not fall through to a native POST.
         if (this.dataset.directClosePrinting !== '1') closeAndPrint(this);
+        return;
+      }
+      if (action && action.value === 'close_day' && this.dataset.garbaliaConfirmedDayClose === '1') {
+        closeAndPrint(this, true);
         return;
       }
       return nativeSubmit.call(this);
@@ -300,7 +294,6 @@
     addReceiptSettingsNav();
     installClosePrintSubmitBridge();
     initDirectPrint();
-    initDayClosePrint();
     initConfiguredSinglePrint();
     window.setTimeout(addReceiptSettingsNav, 300);
   }
