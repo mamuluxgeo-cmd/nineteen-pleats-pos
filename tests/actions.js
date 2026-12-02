@@ -66,9 +66,9 @@ const ok = value => ({ok: true, status: 200, json: async () => ({ok: true, value
       const payload = {final_print_batch:(type === 'close_day' ? '8' : '9') + '0'.repeat(18) + '1-1',
         receipt_number:1, redirect, final:{text:'ქვითარი', font_size:13}};
       class Form {
-        constructor() { this.dataset = {garbaliaConfirmedClose:'1'}; }
+        constructor() { this.dataset = {}; }
         querySelector(selector) { return selector.includes('action') ? {value:type} : button; }
-        submit() { throw new Error('Unexpected native form submission'); }
+        submit() { this.nativeCalls = (this.nativeCalls || 0) + 1; }
       }
       const document = {readyState:'complete', addEventListener(name, cb) { if (name === 'submit') listeners.push(cb); },
         querySelector(selector) { return selector === '.garbalia-close-modal' ? {querySelector: () => button} : null; }};
@@ -86,14 +86,13 @@ const ok = value => ({ok: true, status: 200, json: async () => ({ok: true, value
       vm.runInNewContext(direct, {window, document, alert: value => alerts.push(value),
         FormData:class {constructor(form) {this.form = form;}}});
       const form = new Form();
-      function submitDay() {
-        const event = {target:form, defaultPrevented:false, stopped:false,
-          preventDefault() {this.defaultPrevented = true;}, stopImmediatePropagation() {this.stopped = true;}};
-        for (const listener of listeners) { listener(event); if (event.stopped) break; }
-        assert.equal(event.defaultPrevented, true);
-      }
-      const submit = type === 'close_day' ? submitDay : () => form.submit();
-      submit(); submit();
+      const event = {target:form, defaultPrevented:false,
+        preventDefault() {this.defaultPrevented = true;}, stopImmediatePropagation() {}};
+      listeners.forEach(listener => listener(event));
+      assert.equal(requests.length, 0, 'direct printing does not bypass the confirmation handler');
+      form.dataset[type === 'close_day' ? 'garbaliaConfirmedDayClose' : 'garbaliaConfirmedClose'] = '1';
+      form.submit(); form.submit();
+      assert.equal(form.nativeCalls, undefined, 'confirmed closure must use the JSON endpoint');
       await flush();
       assert.equal(requests.length, 1, type + ': no duplicate POST');
       assert.deepEqual(requests[0], ['/close_order_print.php', form]);
