@@ -426,16 +426,17 @@ function render_footer(): void {
     if ($route === 'day') {
         $scripts[] = '/assets/close-confirm.js?v=26';
         $scripts[] = '/assets/cash-movement-polish.js?v=3';
+        $scripts[] = '/assets/direct-print.js?v=10';
     } elseif ($route === 'tables') {
         $scripts[] = '/assets/tables-12.js?v=10';
     } elseif ($route === 'table') {
         $scripts[] = '/assets/close-confirm.js?v=26';
-        $scripts[] = '/assets/direct-print.js?v=9';
+        $scripts[] = '/assets/direct-print.js?v=10';
         $scripts[] = '/assets/table-cancel.js?v=4';
         $scripts[] = '/assets/table-page-flow.js?v=5';
     } elseif ($route === 'history') {
         $scripts[] = '/assets/close-confirm.js?v=26';
-        $scripts[] = '/assets/direct-print.js?v=9';
+        $scripts[] = '/assets/direct-print.js?v=10';
     } elseif ($route === 'receipts') {
         $scripts[] = '/assets/close-confirm.js?v=26';
     }
