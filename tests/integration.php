@@ -76,7 +76,7 @@ function invoke_close(string $appRoot, string $route, array $input): ?array {
         test_assert(is_array($result) && array_key_exists('ok', $result), 'JSON endpoint returns a structured result');
         return $result;
     }
-    if ($route === 'tables') return ['html' => $output];
+    if (in_array($route, ['tables', 'day'], true)) return ['html' => $output];
     test_equal($output, '', 'legacy close redirects without corrupt output');
     return null;
 }
@@ -218,7 +218,12 @@ if (getenv('POS_TEST_BENCHMARK') === '1') require __DIR__ . '/benchmark.php';
 $pdo->exec("UPDATE business_days SET status='closed', closed_at=NOW() WHERE status='open'");
 $pdo->exec("INSERT INTO business_days (opened_by,status,opening_cash) VALUES (1,'open',100)");
 $receiptDayId = (int)$pdo->lastInsertId();
-$input = ['action'=>'close_day', 'expected_day_id'=>$receiptDayId, 'closing_cash'=>'103.50'];
+$dayHtml = invoke_close($appRoot, 'day', [])['html'];
+test_assert(preg_match('/<input type="hidden" name="expected_day_id" value="([0-9]+)">/', $dayHtml, $dayFormMatch) === 1, 'live day route supplies the day ID required by the close endpoint');
+test_equal((int)$dayFormMatch[1], $receiptDayId, 'day close form identifies the actual open day');
+$input = ['action'=>'close_day', 'expected_day_id'=>(int)$dayFormMatch[1], 'closing_cash'=>'103.50'];
+$missingId = invoke_close($appRoot, 'json', array_diff_key($input, ['expected_day_id'=>true]));
+test_equal($missingId['ok'], false, 'missing day ID must not close the current day');
 $stale = invoke_close($appRoot, 'json', array_merge($input, ['expected_day_id'=>$receiptDayId + 1]));
 test_equal($stale['ok'], false, 'a stale day form cannot close the current business day');
 $closedDayResult = invoke_close($appRoot, 'json', $input);

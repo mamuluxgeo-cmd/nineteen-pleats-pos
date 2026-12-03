@@ -35,8 +35,11 @@ try {
     if ($isDay) {
         $expectedDayId = (int)($_POST['expected_day_id'] ?? 0);
         $cash = $_POST['closing_cash'] ?? '';
-        if ($expectedDayId <= 0 || !is_numeric($cash) || !is_finite((float)$cash) || (float)$cash < 0) {
-            close_print_fail('განაახლე გვერდი და მიუთითე სალაროში დათვლილი ნაღდი თანხა.', 422);
+        if ($expectedDayId <= 0) {
+            close_print_fail('დღის მონაცემი აკლია. განაახლე გვერდი და ხელახლა დაადასტურე დახურვა.', 422);
+        }
+        if (!is_numeric($cash) || !is_finite((float)$cash) || (float)$cash < 0) {
+            close_print_fail('მიუთითე სალაროში დათვლილი სწორი ნაღდი თანხა.', 422);
         }
         $day = pos_close_day((float)$cash, trim((string)($_POST['close_note'] ?? '')), $expectedDayId);
         $savedDayId = $day['id'];

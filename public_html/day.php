@@ -68,7 +68,7 @@ try {
 
     echo '</div></section><section class="card narrow"><h2>დღის დახურვა</h2>';
     if ($openOrders > 0) echo '<div class="warn">დღის დახურვამდე ყველა ღია მაგიდა უნდა დაიხუროს.</div>';
-    echo '<form class="stack" method="post"><input type="hidden" name="action" value="close_day"><label>რეალურად დათვლილი ნაღდი<input type="number" step="0.01" min="0" name="closing_cash" value="'.h(number_format($expectedCash,2,'.','')).'"></label><label>დახურვის კომენტარი<input name="close_note" placeholder="არასავალდებულო"></label><button class="btn danger" '.($openOrders > 0 ? 'disabled' : '').'>დღის დახურვა</button></form></section>';
+    echo '<form class="stack" method="post"><input type="hidden" name="action" value="close_day"><input type="hidden" name="expected_day_id" value="'.$dayId.'"><label>რეალურად დათვლილი ნაღდი<input type="number" step="0.01" min="0" name="closing_cash" value="'.h(number_format($expectedCash,2,'.','')).'"></label><label>დახურვის კომენტარი<input name="close_note" placeholder="არასავალდებულო"></label><button class="btn danger" '.($openOrders > 0 ? 'disabled' : '').'>დღის დახურვა</button></form></section>';
 
     render_footer();
 } catch (Throwable $e) {

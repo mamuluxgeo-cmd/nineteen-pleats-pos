@@ -10,7 +10,7 @@ if (!$appRoot || strpos($appRoot, $prefix) !== 0 || !is_file($appRoot . '/config
     throw new RuntimeException('The endpoint adapter requires a disposable test app.');
 }
 $route = $argv[2] ?? '';
-if (!in_array($route, ['json', 'legacy', 'tables'], true)) throw new RuntimeException('Unknown test route.');
+if (!in_array($route, ['json', 'legacy', 'tables', 'day'], true)) throw new RuntimeException('Unknown test route.');
 $post = json_decode(base64_decode($argv[3] ?? '', true), true, 512, JSON_THROW_ON_ERROR);
 if (!is_array($post)) throw new RuntimeException('Invalid test input.');
 
@@ -19,13 +19,16 @@ ini_set('display_errors', '1');
 ini_set('session.save_path', $appRoot . '/sessions');
 session_start();
 $_SESSION['user'] = ['id' => 1, 'name' => 'Test cashier', 'username' => 'test', 'role' => 'admin'];
-$_SERVER['REQUEST_METHOD'] = $route === 'tables' ? 'GET' : 'POST';
+$_SERVER['REQUEST_METHOD'] = in_array($route, ['tables', 'day'], true) ? 'GET' : 'POST';
 $_SERVER['REQUEST_URI'] = $route === 'json' ? '/close_order_print.php' : '/table/1';
 $_POST = $post;
 if ($route === 'tables') {
     $_GET = ['page' => 'tables'];
     $_SERVER['REQUEST_URI'] = '/tables';
     require $appRoot . '/tables.php';
+} elseif ($route === 'day') {
+    $_SERVER['REQUEST_URI'] = '/day';
+    require $appRoot . '/day.php';
 } elseif ($route === 'json') {
     require $appRoot . '/close_order_print.php';
 } else {
